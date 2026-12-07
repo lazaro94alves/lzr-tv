@@ -1,17 +1,22 @@
 import os
+import shutil
 import base64
-import zlib
-import struct
 
-if not os.path.exists("assets/logo.png"):
-    os.makedirs("assets", exist_ok=True)
-    w, h = 512, 512
-    raw = b"".join(b"\x00" + b"\x0a\x0a\x0a" * w for _ in range(h))
-    def chunk(tag, data):
-        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
-    with open("assets/logo.png", "wb") as f:
-        f.write(png)
+os.makedirs("assets", exist_ok=True)
+if os.path.exists("LZR_TV_512x512.png"):
+    shutil.copyfile("LZR_TV_512x512.png", "assets/logo.png")
+    res_dir = "android/app/src/main/res"
+    if os.path.exists(res_dir):
+        for pasta in os.listdir(res_dir):
+            if pasta.startswith("mipmap-"):
+                destino = os.path.join(res_dir, pasta, "ic_launcher.png")
+                if os.path.exists(destino):
+                    shutil.copyfile("LZR_TV_512x512.png", destino)
+    if os.path.exists("web/icons"):
+        for icone in ["Icon-192.png", "Icon-512.png", "Icon-maskable-192.png", "Icon-maskable-512.png"]:
+            dest_web = os.path.join("web/icons", icone)
+            if os.path.exists(dest_web):
+                shutil.copyfile("LZR_TV_512x512.png", dest_web)
 
 manifest_path = "android/app/src/main/AndroidManifest.xml"
 with open(manifest_path, "r", encoding="utf-8") as f:
