@@ -1,0 +1,72 @@
+name: Compilar LZR TV (Android e Web iPhone)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configurar Flutter Estável
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Gerar estrutura nativa Android e Web limpa
+        run: |
+          mkdir -p backup_src
+          cp pubspec.yaml backup_src/
+          cp -r lib backup_src/
+          [ -d assets ] && cp -r assets backup_src/ || true
+          flutter create --org com.lazaro --project-name lzr_tv --platforms=android,web .
+          rm -rf test
+          cp backup_src/pubspec.yaml .
+          rm -rf lib && cp -r backup_src/lib .
+          mkdir -p assets
+          [ -d backup_src/assets ] && cp -r backup_src/assets/* assets/ || true
+          rm -rf backup_src
+
+      - name: Aplicar configurações Android, AdMob, Assinatura e Web
+        run: python3 configurar.py
+
+      - name: Instalar dependências Flutter
+        run: flutter pub get
+
+      - name: Compilar APK de Teste (Poco M5s)
+        run: flutter build apk --release
+
+      - name: Compilar AAB Assinado (Play Store)
+        if: env.KEYSTORE_BASE64 != ''
+        run: flutter build appbundle --release
+
+      - name: Remover chave temporária por segurança
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties
+
+      - name: Compilar Versão Web (iPhone / Safari)
+        run: flutter build web --release --pwa-strategy=none
+
+      - name: Disponibilizar arquivos prontos para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: LZR-TV-Arquivos-Prontos
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+            build/web/
