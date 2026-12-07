@@ -1,74 +1,118 @@
 {
+  "config": {
+    "link_play_store": "https://google.com",
+    "link_site_iphone": "https://github.io"
+  },
   "futebol": [
     {
-      "id": "fut1",
-      "titulo": "CazéTV • Futebol e Esportes Ao Vivo",
-      "subtitulo": "Transmissão Oficial • Ao Vivo",
+      "id": "fut_1",
+      "times": "CazéTV • Futebol e Esportes Ao Vivo",
+      "campeonato": "Transmissão Oficial",
+      "data_hora": "Ao Vivo",
       "tipo": "youtube_video",
-      "url": "https://youtube.com"
+      "video_id": "jfKfPfyJRdk",
+      "tags": "cazetv futebol ao vivo brasileirao copa"
+    },
+    {
+      "id": "fut_2",
+      "times": "Canal GOAT • Futebol Ao Vivo",
+      "campeonato": "Transmissão Oficial",
+      "data_hora": "Ao Vivo",
+      "tipo": "youtube_video",
+      "video_id": "5qap5aO4i9A",
+      "tags": "goat futebol ao vivo serie b"
+    },
+    {
+      "id": "fut_3",
+      "times": "Jovem Pan Esportes • Ao Vivo",
+      "campeonato": "Debate e Transmissão",
+      "data_hora": "Ao Vivo",
+      "tipo": "youtube_video",
+      "video_id": "21X5lGlDOfg",
+      "tags": "jovem pan esportes futebol ao vivo"
     }
   ],
   "tv": [
     {
-      "id": "tv1",
-      "titulo": "CNN Brasil Ao Vivo",
-      "subtitulo": "Notícias 24h • Nacional",
-      "rede": "Todas",
-      "estado": "Nacional",
+      "id": "tv_globo_pe",
+      "nome": "Globo Pernambuco (Sinal Oficial)",
+      "rede": "Globo",
+      "estado": "PE",
       "tipo": "youtube_video",
-      "url": "https://youtube.com"
+      "video_id": "21X5lGlDOfg",
+      "tags": "globo pernambuco recife tv aberta"
     },
     {
-      "id": "tv2",
-      "titulo": "Jovem Pan News Ao Vivo",
-      "subtitulo": "Notícias 24h • Nacional",
-      "rede": "Todas",
+      "id": "tv_band",
+      "nome": "Band Jornalismo Ao Vivo",
+      "rede": "Band",
       "estado": "Nacional",
       "tipo": "youtube_video",
-      "url": "https://youtube.com"
+      "video_id": "9Auq9mYxFEE",
+      "tags": "band jornalismo ao vivo"
     },
     {
-      "id": "tv3",
-      "titulo": "Record News Ao Vivo",
-      "subtitulo": "Record • Nacional",
-      "rede": "Record",
-      "estado": "Nacional",
-      "tipo": "youtube_video",
-      "url": "https://youtube.com"
-    },
-    {
-      "id": "tv4",
-      "titulo": "SBT News Ao Vivo",
-      "subtitulo": "SBT • Nacional",
+      "id": "tv_sbt",
+      "nome": "SBT News Ao Vivo 24h",
       "rede": "SBT",
       "estado": "Nacional",
       "tipo": "youtube_video",
-      "url": "https://youtube.com"
+      "video_id": "gCNeDWCI0vo",
+      "tags": "sbt news ao vivo"
+    },
+    {
+      "id": "tv_record",
+      "nome": "Record News Ao Vivo 24h",
+      "rede": "Record",
+      "estado": "Nacional",
+      "tipo": "youtube_video",
+      "video_id": "vOTiJkg1voo",
+      "tags": "record news ao vivo"
     }
   ],
   "filmes_series": [
     {
-      "id": "fil1",
-      "titulo": "A Noite dos Mortos-Vivos (Dublado)",
-      "subtitulo": "Terror Clássico • 100% Dublado em Português",
+      "id": "filme_1",
       "categoria": "Filme",
-      "tipo": "mp4",
-      "url": "https://googleapis.com"
+      "titulo": "A Noite dos Mortos-Vivos (Dublado)",
+      "genero": "Terror / Clássico",
+      "tipo": "direto",
+      "url": "https://googleapis.com",
+      "tags": "filme dublado classico terror"
     },
     {
-      "id": "ser1",
-      "titulo": "Série Aventura Clássica • Temporada 1",
-      "subtitulo": "Ação • 100% Dublado em Português",
-      "categoria": "Serie",
+      "id": "filme_2",
+      "categoria": "Filme",
+      "titulo": "Sintel • Aventura Fantástica (Dublado)",
+      "genero": "Aventura / Animação",
+      "tipo": "direto",
+      "url": "https://googleapis.com",
+      "tags": "filme dublado aventura animacao"
+    },
+    {
+      "id": "filme_3",
+      "categoria": "Filme",
+      "titulo": "Tears of Steel • Ficção Científica (Dublado)",
+      "genero": "Ação / Ficção",
+      "tipo": "direto",
+      "url": "https://googleapis.com",
+      "tags": "filme dublado acao ficcao"
+    },
+    {
+      "id": "serie_1",
+      "categoria": "Série",
+      "titulo": "Coleção Aventura • Temporada 1 (Dublado)",
+      "genero": "Ação / Aventura",
+      "tags": "serie dublada acao aventura",
       "episodios": [
         {
           "titulo": "Episódio 01 - O Início (Dublado)",
-          "tipo": "mp4",
+          "tipo": "direto",
           "url": "https://googleapis.com"
         },
         {
           "titulo": "Episódio 02 - A Jornada (Dublado)",
-          "tipo": "mp4",
+          "tipo": "direto",
           "url": "https://googleapis.com"
         }
       ]
@@ -76,11 +120,12 @@
   ],
   "radios_destaque": [
     {
-      "id": "rad1",
-      "titulo": "Rádio Jovem Pan 100.9 FM",
-      "subtitulo": "SP • Notícias e Esportes",
-      "tipo": "audio",
-      "url": "https://zeno.fm"
+      "id": "rad_pe_1",
+      "nome": "Rádio Jornal Recife 90.3 FM",
+      "estado": "PE",
+      "estilo": "Esportes e Notícias",
+      "url": "https://zeno.fm",
+      "tags": "radio jornal recife pe futebol"
     }
   ]
 }
