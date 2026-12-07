@@ -1,107 +1,86 @@
 {
-  "config": {
-    "link_play_store": "https://google.com",
-    "link_site_iphone": "https://github.io",
-    "ultima_atualizacao": "2026-12-06T21:31:00Z"
-  },
   "futebol": [
     {
-      "id": "fut_01",
-      "campeonato": "Transmissões Oficiais Ao Vivo",
-      "times": "CazéTV • Futebol Ao Vivo Oficial",
-      "data_hora": "Ao Vivo • Grade Oficial",
+      "id": "fut1",
+      "titulo": "CazéTV • Futebol e Esportes Ao Vivo",
+      "subtitulo": "Transmissão Oficial • Ao Vivo",
       "tipo": "youtube_video",
-      "video_id": "jfKfPfyJRdk",
-      "tags": "futebol ao vivo cazetv jogo"
+      "url": "https://youtube.com"
     }
   ],
   "tv": [
     {
-      "id": "tv_globo_pe",
-      "rede": "Globo",
-      "estado": "PE",
-      "nome": "Globo Pernambuco (Sinal Público Oficial)",
-      "tipo": "youtube_video",
-      "video_id": "jfKfPfyJRdk",
-      "tags": "globo pernambuco recife jornal"
-    },
-    {
-      "id": "tv_band_nacional",
-      "rede": "Band",
+      "id": "tv1",
+      "titulo": "CNN Brasil Ao Vivo",
+      "subtitulo": "Notícias 24h • Nacional",
+      "rede": "Todas",
       "estado": "Nacional",
-      "nome": "Band Jornalismo Ao Vivo",
       "tipo": "youtube_video",
-      "video_id": "jfKfPfyJRdk",
-      "tags": "band jornal noticias ao vivo"
+      "url": "https://youtube.com"
     },
     {
-      "id": "tv_sbt_nacional",
-      "rede": "SBT",
+      "id": "tv2",
+      "titulo": "Jovem Pan News Ao Vivo",
+      "subtitulo": "Notícias 24h • Nacional",
+      "rede": "Todas",
       "estado": "Nacional",
-      "nome": "SBT News Ao Vivo 24h",
       "tipo": "youtube_video",
-      "video_id": "jfKfPfyJRdk",
-      "tags": "sbt news jornal noticias"
+      "url": "https://youtube.com"
     },
     {
-      "id": "tv_record_nacional",
+      "id": "tv3",
+      "titulo": "Record News Ao Vivo",
+      "subtitulo": "Record • Nacional",
       "rede": "Record",
       "estado": "Nacional",
-      "nome": "Record News Ao Vivo 24h",
       "tipo": "youtube_video",
-      "video_id": "jfKfPfyJRdk",
-      "tags": "record news jornal noticias"
+      "url": "https://youtube.com"
+    },
+    {
+      "id": "tv4",
+      "titulo": "SBT News Ao Vivo",
+      "subtitulo": "SBT • Nacional",
+      "rede": "SBT",
+      "estado": "Nacional",
+      "tipo": "youtube_video",
+      "url": "https://youtube.com"
     }
   ],
   "filmes_series": [
     {
-      "id": "filme_01",
+      "id": "fil1",
+      "titulo": "A Noite dos Mortos-Vivos (Dublado)",
+      "subtitulo": "Terror Clássico • 100% Dublado em Português",
       "categoria": "Filme",
-      "titulo": "Filme Clássico Dublado • Domínio Público",
-      "genero": "Aventura • 100% Dublado em Português",
-      "tipo": "direto",
-      "url": "https://googleapis.com",
-      "tags": "filme dublado aventura gratis"
+      "tipo": "mp4",
+      "url": "https://googleapis.com"
     },
     {
-      "id": "serie_01",
-      "categoria": "Série",
-      "titulo": "Série Completa Dublada • Temporada 1",
-      "genero": "Ação • 100% Dublado em Português",
-      "tipo": "serie",
+      "id": "ser1",
+      "titulo": "Série Aventura Clássica • Temporada 1",
+      "subtitulo": "Ação • 100% Dublado em Português",
+      "categoria": "Serie",
       "episodios": [
         {
-          "numero": 1,
-          "titulo": "Episódio 01 (Dublado)",
-          "tipo": "direto",
+          "titulo": "Episódio 01 - O Início (Dublado)",
+          "tipo": "mp4",
           "url": "https://googleapis.com"
         },
         {
-          "numero": 2,
-          "titulo": "Episódio 02 (Dublado)",
-          "tipo": "direto",
+          "titulo": "Episódio 02 - A Jornada (Dublado)",
+          "tipo": "mp4",
           "url": "https://googleapis.com"
         }
-      ],
-      "tags": "serie dublada acao episodios"
+      ]
     }
   ],
   "radios_destaque": [
     {
-      "id": "rad_jornal_pe",
-      "nome": "Rádio Jornal Recife 90.3 FM",
-      "estado": "PE",
-      "estilo": "Esportes e Notícias",
-      "url": "https://streamtheworld.com",
-      "tags": "radio jornal recife pernambuco futebol"
-    },
-    {
-      "id": "rad_itatiaia_mg",
-      "nome": "Rádio Itatiaia 95.7 FM",
-      "estado": "MG",
-      "estilo": "Esportes e Notícias",
-      "url": "https://brasilstream.com.br",
-      "tags": "radio itatiaia minas gerais futebol"
+      "id": "rad1",
+      "titulo": "Rádio Jovem Pan 100.9 FM",
+      "subtitulo": "SP • Notícias e Esportes",
+      "tipo": "audio",
+      "url": "https://zeno.fm"
     }
   ]
 }
