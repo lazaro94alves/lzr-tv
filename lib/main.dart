@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -243,6 +242,11 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       if (tipo == 'externo') {
         final uri = Uri.parse(destino);
         await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return;
+      }
+      if (tipo == 'youtube_channel') {
+        final liveUri = Uri.https('www.youtube' '.com', '/channel/$destino/live');
+        await launchUrl(liveUri, mode: LaunchMode.externalApplication);
         return;
       }
       if (!mounted) return;
@@ -639,7 +643,6 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       ),
     );
   }
-
   Widget _listaRadios() {
     final filtrados = _radios.where((e) => _combinaBusca(e)).toList();
     if (filtrados.isEmpty) {
@@ -709,6 +712,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     );
   }
 }
+
 class TelaPlayer extends StatefulWidget {
   final String titulo;
   final String subtitulo;
@@ -732,18 +736,15 @@ class TelaPlayer extends StatefulWidget {
 class _TelaPlayerState extends State<TelaPlayer> {
   YoutubePlayerController? _ytController;
   VideoPlayerController? _videoController;
-  AudioPlayer? _audioPlayer;
   BannerAd? _bannerPlayer;
   bool _bannerPlayerPronto = false;
   bool _mostrarBanner7Min = true;
   bool _podeFecharBanner = false;
   bool _erroSinal = false;
   bool _carregandoPlayer = true;
-  bool _radioTocando = false;
   Timer? _timeoutTimer;
   Timer? _timerCiclo7Min;
   Timer? _timerBotaoFechar;
-
   @override
   void initState() {
     super.initState();
@@ -802,12 +803,12 @@ class _TelaPlayerState extends State<TelaPlayer> {
     setState(() {
       _erroSinal = false;
       _carregandoPlayer = true;
-      _radioTocando = false;
     });
 
     _timeoutTimer?.cancel();
     _timeoutTimer = Timer(const Duration(seconds: 12), () {
-      if (mounted && _carregandoPlayer && !_radioTocando) {
+      final tocando = _videoController != null && _videoController!.value.isPlaying;
+      if (mounted && _carregandoPlayer && !tocando) {
         setState(() {
           _erroSinal = true;
           _carregandoPlayer = false;
@@ -831,50 +832,13 @@ class _TelaPlayerState extends State<TelaPlayer> {
       );
       _timeoutTimer?.cancel();
       if (mounted) setState(() => _carregandoPlayer = false);
-    } else if (widget.tipo == 'youtube_channel') {
-      try {
-        WakelockPlus.enable();
-      } catch (_) {}
-      _ytController = YoutubePlayerController(
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: true,
-          mute: false,
-        ),
-      );
-      final liveUrl = Uri.https('www.youtube' '.com', '/embed/live_stream', {'channel': widget.destino, 'autoplay': '1'}).toString();
-      _ytController!.loadUrl(liveUrl);
-      _timeoutTimer?.cancel();
-      if (mounted) setState(() => _carregandoPlayer = false);
-    } else if (widget.tipo == 'radio') {
-      try {
-        _audioPlayer = AudioPlayer();
-        _audioPlayer!.playingStream.listen((playing) {
-          if (mounted && playing) {
-            _timeoutTimer?.cancel();
-            setState(() {
-              _radioTocando = true;
-              _erroSinal = false;
-              _carregandoPlayer = false;
-            });
-          }
-        });
-        await _audioPlayer!.setUrl(widget.destino);
-        await _audioPlayer!.play();
-      } catch (_) {
-        _timeoutTimer?.cancel();
-        if (mounted && !_radioTocando) {
-          setState(() {
-            _erroSinal = true;
-            _carregandoPlayer = false;
-          });
-        }
-      }
     } else {
       try {
-        try {
-          WakelockPlus.enable();
-        } catch (_) {}
+        if (widget.tipo != 'radio') {
+          try {
+            WakelockPlus.enable();
+          } catch (_) {}
+        }
         _videoController = VideoPlayerController.networkUrl(
           Uri.parse(widget.destino),
           videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
@@ -883,9 +847,17 @@ class _TelaPlayerState extends State<TelaPlayer> {
         await _videoController!.play();
         _timeoutTimer?.cancel();
         if (mounted) {
-          setState(() => _carregandoPlayer = false);
+          setState(() {
+            _erroSinal = false;
+            _carregandoPlayer = false;
+          });
           _videoController!.addListener(() {
-            if (mounted) setState(() {});
+            if (!mounted) return;
+            if (_videoController!.value.isPlaying && _erroSinal) {
+              setState(() => _erroSinal = false);
+            } else {
+              setState(() {});
+            }
           });
         }
       } catch (_) {
@@ -910,7 +882,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
   }
 
   Future<void> _espelharTv() async {
-    if (widget.tipo == 'youtube_video' || widget.tipo == 'youtube_channel') {
+    if (widget.tipo == 'youtube_video') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Toque no ícone de TV (Cast) no canto superior do vídeo do YouTube para enviar à sua Smart TV.'),
@@ -933,8 +905,6 @@ class _TelaPlayerState extends State<TelaPlayer> {
     _ytController?.close();
     _videoController?.pause();
     _videoController?.dispose();
-    _audioPlayer?.stop();
-    _audioPlayer?.dispose();
     _bannerPlayer?.dispose();
   }
 
@@ -952,7 +922,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final ehYoutube = widget.tipo == 'youtube_video' || widget.tipo == 'youtube_channel';
+    final radioTocando = widget.tipo == 'radio' && _videoController != null && _videoController!.value.isPlaying;
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -968,8 +938,6 @@ class _TelaPlayerState extends State<TelaPlayer> {
               onPressed: () {
                 _videoController?.dispose();
                 _videoController = null;
-                _audioPlayer?.dispose();
-                _audioPlayer = null;
                 _iniciarPlayer();
               },
             ),
@@ -982,14 +950,14 @@ class _TelaPlayerState extends State<TelaPlayer> {
         ),
         body: Column(
           children: [
-            if (ehYoutube && _ytController != null && !_erroSinal && !_carregandoPlayer)
+            if (widget.tipo == 'youtube_video' && _ytController != null && !_erroSinal && !_carregandoPlayer)
               YoutubePlayer(controller: _ytController!, aspectRatio: 16 / 9)
             else
               AspectRatio(
                 aspectRatio: 16 / 9,
                 child: Container(
                   color: Colors.black,
-                  child: (_erroSinal && !_radioTocando)
+                  child: (_erroSinal && !radioTocando)
                       ? const Padding(
                           padding: EdgeInsets.all(16),
                           child: Center(
@@ -1000,7 +968,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
                             ),
                           ),
                         )
-                      : (_carregandoPlayer && !_radioTocando)
+                      : (_carregandoPlayer && !radioTocando)
                           ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
                           : widget.tipo == 'radio'
                               ? Column(
@@ -1011,7 +979,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
                                     Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
                                     const SizedBox(height: 4),
                                     Text(
-                                      _radioTocando ? 'Tocando ao vivo (pode bloquear a tela)' : 'Conectando rádio...',
+                                      radioTocando ? 'Tocando ao vivo (pode bloquear a tela)' : 'Conectando rádio...',
                                       style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12),
                                     ),
                                   ],
@@ -1021,33 +989,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
                                   : const SizedBox.shrink(),
                 ),
               ),
-            if (widget.tipo == 'radio' && _audioPlayer != null)
-              Container(
-                color: const Color(0xFF161616),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      icon: Icon(
-                        _radioTocando ? Icons.pause_circle_filled : Icons.play_circle_filled,
-                        color: const Color(0xFFD4AF37),
-                        size: 48,
-                      ),
-                      onPressed: () async {
-                        if (_radioTocando) {
-                          await _audioPlayer!.pause();
-                          setState(() => _radioTocando = false);
-                        } else {
-                          await _audioPlayer!.play();
-                          setState(() => _radioTocando = true);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            if (_videoController != null && _videoController!.value.isInitialized && !_erroSinal)
+            if (_videoController != null && _videoController!.value.isInitialized && (!_erroSinal || radioTocando))
               Container(
                 color: const Color(0xFF161616),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
