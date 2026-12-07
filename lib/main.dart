@@ -26,12 +26,14 @@ const String kInterstitialAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
 
 final Set<String> _itensLiberadosNaSessao = {};
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb) {
-    await MobileAds.instance.initialize();
-  }
   runApp(const LzrTvApp());
+  if (!kIsWeb) {
+    try {
+      MobileAds.instance.initialize();
+    } catch (_) {}
+  }
 }
 
 class LzrTvApp extends StatelessWidget {
