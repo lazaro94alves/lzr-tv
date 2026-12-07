@@ -746,7 +746,6 @@ class _TelaPlayerState extends State<TelaPlayer> {
         }
         _videoController = VideoPlayerController.networkUrl(
           Uri.parse(widget.destino),
-          formatHint: (!kIsWeb && widget.destino.contains('.m3u8')) ? VideoFormatHint.hls : null,
           videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
         );
         await _videoController!.initialize();
