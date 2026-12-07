@@ -2,17 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:video_player/video_player.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'ad_stub.dart' if (dart.library.io) 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'tela_player.dart';
 
-const String kCatalogoUrl =
-    'https://githubusercontent.com';
+const String kCatalogoUrl = 'https://githubusercontent.com'
+    'lazaro94alves/lzr-tv/main/catalogo.json';
 
 const String kBannerAdUnitId = 'ca-app-pub-3940256099942544/6300978111';
 const String kInterstitialAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
@@ -71,17 +68,6 @@ String _normalizar(String texto) {
   return res.trim();
 }
 
-String _extrairVideoIdYoutube(String entrada) {
-  final regExp = RegExp(
-    r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})',
-  );
-  final match = regExp.firstMatch(entrada);
-  if (match != null && match.groupCount >= 1) {
-    return match.group(1)!;
-  }
-  return entrada.trim();
-}
-
 class TelaPrincipal extends StatefulWidget {
   const TelaPrincipal({super.key});
 
@@ -95,7 +81,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   String _termoBusca = '';
 
   bool _carregando = true;
-  String _linkPlayStore = 'https://google.com';
+  String _linkPlayStore = 'https://google.com'
+      'details?id=com.lazaro.lzrtv';
   String _linkSite = 'https://github.io';
 
   List<dynamic> _futebol = [];
@@ -186,7 +173,8 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
           'nome': 'Rádio Jornal Recife 90.3 FM',
           'estado': 'PE',
           'estilo': 'Esportes e Notícias',
-          'url': 'https://streamtheworld.com',
+          'url': 'https://streamtheworld.com'
+              'RADIOJORNAL_RECIFE_SC',
           'tags': 'radio jornal recife pernambuco futebol'
         }
       ];
@@ -197,10 +185,11 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   }
 
   Future<void> _carregarRadiosBrasil() async {
+    const caminho = '/json/stations/bycountrycodeexact/BR?limit=300&order=clickcount&reverse=true';
     const espelhos = [
-      'https://radio-browser.info',
-      'https://radio-browser.info',
-      'https://radio-browser.info',
+      'https://radio-browser.info$caminho',
+      'https://radio-browser.info$caminho',
+      'https://radio-browser.info$caminho',
     ];
     for (final url in espelhos) {
       try {
@@ -271,7 +260,10 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   }
 
   Future<void> _compartilharWhatsApp(String mensagem) async {
-    final uri = Uri.parse('https://whatsapp.com{Uri.encodeComponent(mensagem)}');
+    final uri = Uri.parse(
+      'https://whatsapp.com'
+      'send?text=${Uri.encodeComponent(mensagem)}',
+    );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -301,11 +293,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
             const SizedBox(width: 10),
             const Text(
               'LZR TV',
-              style: TextStyle(
-                color: Color(0xFFD4AF37),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-              ),
+              style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, letterSpacing: 1.2),
             ),
           ],
         ),
@@ -313,3 +301,292 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
           IconButton(
             tooltip: 'Atualizar Catálogo',
             icon: const Icon(Icons.refresh, color: Color(0xFFD4AF37)),
+            onPressed: _carregarDados,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF25D366),
+                      foregroundColor: Colors.white,
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'ad_stub.dart' if (dart.library.io) 'package:google_mobile_ads/google_mobile_ads.dart';
+
+const String kBannerPlayerId = 'ca-app-pub-3940256099942544/6300978111';
+
+String _extrairVideoIdYoutube(String entrada) {
+  final regExp = RegExp(
+    r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})',
+  );
+  final match = regExp.firstMatch(entrada);
+  if (match != null && match.groupCount >= 1) {
+    return match.group(1)!;
+  }
+  return entrada.trim();
+}
+
+class TelaPlayer extends StatefulWidget {
+  final String titulo;
+  final String subtitulo;
+  final String tipo;
+  final String destino;
+  final bool ehFilmeOuSerie;
+
+  const TelaPlayer({
+    super.key,
+    required this.titulo,
+    required this.subtitulo,
+    required this.tipo,
+    required this.destino,
+    this.ehFilmeOuSerie = false,
+  });
+
+  @override
+  State<TelaPlayer> createState() => _TelaPlayerState();
+}
+
+class _TelaPlayerState extends State<TelaPlayer> {
+  YoutubePlayerController? _ytController;
+  VideoPlayerController? _videoController;
+  BannerAd? _bannerPlayer;
+  bool _bannerPlayerPronto = false;
+  bool _erroSinal = false;
+  bool _carregandoPlayer = true;
+  Timer? _timeoutTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    if (!kIsWeb) {
+      _bannerPlayer = BannerAd(
+        adUnitId: kBannerPlayerId,
+        size: AdSize.banner,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: (_) {
+            if (mounted) setState(() => _bannerPlayerPronto = true);
+          },
+          onAdFailedToLoad: (ad, _) => ad.dispose(),
+        ),
+      )..load();
+    }
+    _iniciarPlayer();
+  }
+
+  Future<void> _iniciarPlayer() async {
+    setState(() {
+      _erroSinal = false;
+      _carregandoPlayer = true;
+    });
+
+    _timeoutTimer?.cancel();
+    _timeoutTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted && _carregandoPlayer) {
+        setState(() {
+          _erroSinal = true;
+          _carregandoPlayer = false;
+        });
+      }
+    });
+
+    if (widget.tipo == 'youtube_video') {
+      try {
+        WakelockPlus.enable();
+      } catch (_) {}
+      final videoId = _extrairVideoIdYoutube(widget.destino);
+      _ytController = YoutubePlayerController.fromVideoId(
+        videoId: videoId,
+        autoPlay: true,
+        params: const YoutubePlayerParams(
+          showControls: true,
+          showFullscreenButton: true,
+          mute: false,
+        ),
+      );
+      _timeoutTimer?.cancel();
+      if (mounted) setState(() => _carregandoPlayer = false);
+    } else {
+      try {
+        if (widget.tipo != 'radio') {
+          try {
+            WakelockPlus.enable();
+          } catch (_) {}
+        }
+        _videoController = VideoPlayerController.networkUrl(
+          Uri.parse(widget.destino),
+          formatHint: (!kIsWeb && widget.destino.contains('.m3u8')) ? VideoFormatHint.hls : null,
+          videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
+        );
+        await _videoController!.initialize();
+        await _videoController!.play();
+        _timeoutTimer?.cancel();
+        if (mounted) {
+          setState(() => _carregandoPlayer = false);
+          _videoController!.addListener(() {
+            if (mounted) setState(() {});
+          });
+        }
+      } catch (_) {
+        _timeoutTimer?.cancel();
+        if (mounted) {
+          setState(() {
+            _erroSinal = true;
+            _carregandoPlayer = false;
+          });
+        }
+      }
+    }
+  }
+
+  void _pularSegundos(int segundos) {
+    if (_videoController == null || !_videoController!.value.isInitialized) return;
+    final atual = _videoController!.value.position;
+    final total = _videoController!.value.duration;
+    var novo = atual + Duration(seconds: segundos);
+    if (novo < Duration.zero) novo = Duration.zero;
+    if (novo > total) novo = total;
+    _videoController!.seekTo(novo);
+  }
+
+  Future<void> _espelharTv() async {
+    if (widget.tipo == 'youtube_video') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Toque no ícone de TV (Cast) no canto superior do vídeo do YouTube para enviar à sua Smart TV.'),
+        ),
+      );
+      return;
+    }
+    final uri = Uri.parse(widget.destino);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  void _limparRecursos() {
+    _timeoutTimer?.cancel();
+    try {
+      WakelockPlus.disable();
+    } catch (_) {}
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    _ytController?.close();
+    _videoController?.pause();
+    _videoController?.dispose();
+    _bannerPlayer?.dispose();
+  }
+
+  @override
+  void dispose() {
+    _limparRecursos();
+    super.dispose();
+  }
+
+  String _formatarTempo(Duration d) {
+    final min = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seg = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return d.inHours > 0 ? '${d.inHours}:$min:$seg' : '$min:$seg';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _limparRecursos();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.titulo, style: const TextStyle(fontSize: 16)),
+          actions: [
+            IconButton(
+              tooltip: 'Recarregar Sinal',
+              icon: const Icon(Icons.refresh, color: Color(0xFFD4AF37)),
+              onPressed: () {
+                _videoController?.dispose();
+                _videoController = null;
+                _iniciarPlayer();
+              },
+            ),
+            IconButton(
+              tooltip: 'Espelhar na TV',
+              icon: const Icon(Icons.cast, color: Color(0xFFD4AF37)),
+              onPressed: _espelharTv,
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (widget.tipo == 'youtube_video' && _ytController != null && !_erroSinal && !_carregandoPlayer)
+              YoutubePlayer(controller: _ytController!, aspectRatio: 16 / 9)
+            else
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Container(
+                  color: Colors.black,
+                  child: _erroSinal
+                      ? const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(
+                            child: Text(
+                              'Atenção: O sinal desta transmissão está indisponível no momento. Este é um problema técnico da própria emissora/fonte externa, e não do aplicativo LZR TV. Tente novamente mais tarde ou escolha outro canal.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Color(0xFFD4AF37), fontSize: 14),
+                            ),
+                          ),
+                        )
+                      : _carregandoPlayer
+                          ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
+                          : widget.tipo == 'radio'
+                              ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.radio, size: 64, color: Color(0xFFD4AF37)),
+                                    const SizedBox(height: 8),
+                                    Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    const Text('Tocando ao vivo (pode bloquear a tela)', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                  ],
+                                )
+                              : (_videoController != null && _videoController!.value.isInitialized)
+                                  ? VideoPlayer(_videoController!)
+                                  : const SizedBox.shrink(),
+                ),
+              ),
+            if (_videoController != null && _videoController!.value.isInitialized && !_erroSinal)
+              Container(
+                color: const Color(0xFF161616),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Column(
+                  children: [
+                    if (widget.ehFilmeOuSerie)
+                      Row(
+                        children: [
+                          Text(_formatarTempo(_videoController!.value.position), style: const TextStyle(fontSize: 12)),
+                          Expanded(
+                            child: Slider(
+                              activeColor: const Color(0xFFD4AF37),
+                              inactiveColor: Colors.grey,
+                              min: 0,
+                              max: _videoController!.value.duration.inSeconds.toDouble().clamp(1, double.infinity),
+                              value: _videoController!.value.position.inSeconds
+                                  .toDouble()
+                                  .clamp(0, _videoController!.value.duration.inSeconds.toDouble().clamp(1, double.infinity)),
+                              onChanged: (v) => _videoController!.seekTo(Duration(seconds: v.toInt())),
+                            ),
+                          ),
