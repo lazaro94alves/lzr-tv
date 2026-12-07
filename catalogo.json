@@ -1,0 +1,107 @@
+{
+  "config": {
+    "link_play_store": "https://google.com",
+    "link_site_iphone": "https://github.io",
+    "ultima_atualizacao": "2026-12-06T21:31:00Z"
+  },
+  "futebol": [
+    {
+      "id": "fut_01",
+      "campeonato": "Transmissões Oficiais Ao Vivo",
+      "times": "CazéTV • Futebol Ao Vivo Oficial",
+      "data_hora": "Ao Vivo • Grade Oficial",
+      "tipo": "youtube_video",
+      "video_id": "jfKfPfyJRdk",
+      "tags": "futebol ao vivo cazetv jogo"
+    }
+  ],
+  "tv": [
+    {
+      "id": "tv_globo_pe",
+      "rede": "Globo",
+      "estado": "PE",
+      "nome": "Globo Pernambuco (Sinal Público Oficial)",
+      "tipo": "youtube_video",
+      "video_id": "jfKfPfyJRdk",
+      "tags": "globo pernambuco recife jornal"
+    },
+    {
+      "id": "tv_band_nacional",
+      "rede": "Band",
+      "estado": "Nacional",
+      "nome": "Band Jornalismo Ao Vivo",
+      "tipo": "youtube_video",
+      "video_id": "jfKfPfyJRdk",
+      "tags": "band jornal noticias ao vivo"
+    },
+    {
+      "id": "tv_sbt_nacional",
+      "rede": "SBT",
+      "estado": "Nacional",
+      "nome": "SBT News Ao Vivo 24h",
+      "tipo": "youtube_video",
+      "video_id": "jfKfPfyJRdk",
+      "tags": "sbt news jornal noticias"
+    },
+    {
+      "id": "tv_record_nacional",
+      "rede": "Record",
+      "estado": "Nacional",
+      "nome": "Record News Ao Vivo 24h",
+      "tipo": "youtube_video",
+      "video_id": "jfKfPfyJRdk",
+      "tags": "record news jornal noticias"
+    }
+  ],
+  "filmes_series": [
+    {
+      "id": "filme_01",
+      "categoria": "Filme",
+      "titulo": "Filme Clássico Dublado • Domínio Público",
+      "genero": "Aventura • 100% Dublado em Português",
+      "tipo": "direto",
+      "url": "https://googleapis.com",
+      "tags": "filme dublado aventura gratis"
+    },
+    {
+      "id": "serie_01",
+      "categoria": "Série",
+      "titulo": "Série Completa Dublada • Temporada 1",
+      "genero": "Ação • 100% Dublado em Português",
+      "tipo": "serie",
+      "episodios": [
+        {
+          "numero": 1,
+          "titulo": "Episódio 01 (Dublado)",
+          "tipo": "direto",
+          "url": "https://googleapis.com"
+        },
+        {
+          "numero": 2,
+          "titulo": "Episódio 02 (Dublado)",
+          "tipo": "direto",
+          "url": "https://googleapis.com"
+        }
+      ],
+      "tags": "serie dublada acao episodios"
+    }
+  ],
+  "radios_destaque": [
+    {
+      "id": "rad_jornal_pe",
+      "nome": "Rádio Jornal Recife 90.3 FM",
+      "estado": "PE",
+      "estilo": "Esportes e Notícias",
+      "url": "https://streamtheworld.com",
+      "tags": "radio jornal recife pernambuco futebol"
+    },
+    {
+      "id": "rad_itatiaia_mg",
+      "nome": "Rádio Itatiaia 95.7 FM",
+      "estado": "MG",
+      "estilo": "Esportes e Notícias",
+      "url": "https://brasilstream.com.br",
+      "tags": "radio itatiaia minas gerais futebol"
+    }
+  ]
+}
