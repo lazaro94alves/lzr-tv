@@ -26,8 +26,8 @@ manifest = manifest.replace('android:label="lzr_tv"', 'android:label="LZR TV"')
 
 perms = (
     '    <uses-permission android:name="android.permission.INTERNET"/>\n'
-    '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n'
-    '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>\n'
+    '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n'
+    '    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n'
 )
 if "android.permission.INTERNET" not in manifest:
     manifest = manifest.replace("<application", perms + "    <application", 1)
@@ -46,6 +46,16 @@ if "com.google.android.gms.ads.APPLICATION_ID" not in manifest:
 with open(manifest_path, "w", encoding="utf-8") as f:
     f.write(manifest)
 
+proguard_rules = """
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep @androidx.room.Entity class *
+-dontwarn androidx.room.paging.**
+-keep class androidx.work.** { *; }
+-keep class com.google.android.gms.ads.** { *; }
+"""
+with open("android/app/proguard-rules.pro", "w", encoding="utf-8") as pf:
+    pf.write(proguard_rules.strip() + "\n")
+
 gradle_path = "android/app/build.gradle.kts"
 with open(gradle_path, "r", encoding="utf-8") as f:
     gradle = f.read()
@@ -58,6 +68,13 @@ gradle = gradle.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
 lint_block = "\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"
 if "lint {" not in gradle:
     gradle = gradle.replace("android {", "android {" + lint_block, 1)
+
+if 'getByName("release") {' in gradle:
+    gradle = gradle.replace(
+        'getByName("release") {',
+        'getByName("release") {\n            isMinifyEnabled = false\n            isShrinkResources = false\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")',
+        1,
+    )
 
 ks_b64 = os.environ.get("KEYSTORE_BASE64", "").strip()
 if ks_b64:
