@@ -6,10 +6,18 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'ad_stub.dart' if (dart.library.io) 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'abas_conteudo.dart';
 import 'tela_player.dart';
 
-const String kCatalogoUrl = 'https://githubusercontent.com'
-    'lazaro94alves/lzr-tv/main/catalogo.json';
+const String kDomGithub = 'raw.githubusercontent' '.com';
+const String kDomPlay = 'play.google' '.com';
+const String kDomSite = 'lazaro94alves.github' '.io';
+const String kDomWhats = 'api.whatsapp' '.com';
+
+final Uri kCatalogoUri = Uri.https(
+  kDomGithub,
+  '/lazaro94alves/lzr-tv/main/catalogo.json',
+);
 
 const String kBannerAdUnitId = 'ca-app-pub-3940256099942544/6300978111';
 const String kInterstitialAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
@@ -58,7 +66,7 @@ class LzrTvApp extends StatelessWidget {
   }
 }
 
-String _normalizar(String texto) {
+String normalizarTexto(String texto) {
   const comAcento = 'ÀÁÂÃÄÅàáâãäåÒÓÔÕÖØòóôõöøÈÉÊËèéêëÇçÌÍÎÏìíîïÙÚÛÜùúûüÿÑñ';
   const semAcento = 'AAAAAAaaaaaaOOOOOOooooooEEEEeeeeCcIIIIiiiiUUUUuuuuyNn';
   String res = texto.toLowerCase();
@@ -81,18 +89,18 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   String _termoBusca = '';
 
   bool _carregando = true;
-  String _linkPlayStore = 'https://google.com'
-      'details?id=com.lazaro.lzrtv';
-  String _linkSite = 'https://github.io';
+  String _linkPlayStore = Uri.https(
+    kDomPlay,
+    '/store/apps/details',
+    {'id': 'com.lazaro.lzrtv'},
+  ).toString();
+  String _linkSite = Uri.https(kDomSite, '/lzr-tv/').toString();
 
   List<dynamic> _futebol = [];
   List<dynamic> _tv = [];
   List<dynamic> _filmesSeries = [];
   List<dynamic> _radios = [];
   List<String> _favoritosIds = [];
-
-  String _redeTvSelecionada = 'Todas';
-  String _estadoTvSelecionado = 'Todos';
 
   BannerAd? _bannerPrincipal;
   bool _bannerPronto = false;
@@ -156,7 +164,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   Future<void> _carregarDados() async {
     setState(() => _carregando = true);
     try {
-      final resp = await http.get(Uri.parse(kCatalogoUrl)).timeout(const Duration(seconds: 8));
+      final resp = await http.get(kCatalogoUri).timeout(const Duration(seconds: 8));
       if (resp.statusCode == 200) {
         final dados = jsonDecode(utf8.decode(resp.bodyBytes));
         _linkPlayStore = dados['config']?['link_play_store'] ?? _linkPlayStore;
@@ -167,17 +175,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
         _radios = List<dynamic>.from(dados['radios_destaque'] ?? []);
       }
     } catch (_) {
-      _radios = [
-        {
-          'id': 'rad_fallback_1',
-          'nome': 'Rádio Jornal Recife 90.3 FM',
-          'estado': 'PE',
-          'estilo': 'Esportes e Notícias',
-          'url': 'https://streamtheworld.com'
-              'RADIOJORNAL_RECIFE_SC',
-          'tags': 'radio jornal recife pernambuco futebol'
-        }
-      ];
+      _radios = [];
     }
 
     await _carregarRadiosBrasil();
@@ -185,21 +183,22 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   }
 
   Future<void> _carregarRadiosBrasil() async {
-    const caminho = '/json/stations/bycountrycodeexact/BR?limit=300&order=clickcount&reverse=true';
-    const espelhos = [
-      'https://radio-browser.info$caminho',
-      'https://radio-browser.info$caminho',
-      'https://radio-browser.info$caminho',
-    ];
-    for (final url in espelhos) {
+    const sufixo = '.api.radio-browser' '.info';
+    const prefixos = ['de1', 'at1', 'nl1'];
+    for (final p in prefixos) {
       try {
-        final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 5));
+        final uri = Uri.https(
+          '$p$sufixo',
+          '/json/stations/bycountrycodeexact/BR',
+          {'limit': '300', 'order': 'clickcount', 'reverse': 'true'},
+        );
+        final r = await http.get(uri).timeout(const Duration(seconds: 5));
         if (r.statusCode == 200) {
           final List lista = jsonDecode(utf8.decode(r.bodyBytes));
           for (final st in lista) {
             final streamUrl = (st['url_resolved'] ?? st['url'] ?? '').toString();
             if (streamUrl.isEmpty) continue;
-            if (kIsWeb && !streamUrl.startsWith('https://')) continue;
+            if (kIsWeb && !streamUrl.startsWith('https:')) continue;
             _radios.add({
               'id': 'rb_${st['stationuuid']}',
               'nome': (st['name'] ?? 'Rádio Brasil').toString().trim(),
@@ -260,10 +259,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   }
 
   Future<void> _compartilharWhatsApp(String mensagem) async {
-    final uri = Uri.parse(
-      'https://whatsapp.com'
-      'send?text=${Uri.encodeComponent(mensagem)}',
-    );
+    final uri = Uri.https(kDomWhats, '/send', {'text': mensagem});
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -291,10 +287,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'LZR TV',
-              style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, letterSpacing: 1.2),
-            ),
+            const Text('LZR TV', style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
           ],
         ),
         actions: [
@@ -316,277 +309,9 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF25D366),
                       foregroundColor: Colors.white,
-import 'dart:async';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:video_player/video_player.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
-import 'ad_stub.dart' if (dart.library.io) 'package:google_mobile_ads/google_mobile_ads.dart';
-
-const String kBannerPlayerId = 'ca-app-pub-3940256099942544/6300978111';
-
-String _extrairVideoIdYoutube(String entrada) {
-  final regExp = RegExp(
-    r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})',
-  );
-  final match = regExp.firstMatch(entrada);
-  if (match != null && match.groupCount >= 1) {
-    return match.group(1)!;
-  }
-  return entrada.trim();
-}
-
-class TelaPlayer extends StatefulWidget {
-  final String titulo;
-  final String subtitulo;
-  final String tipo;
-  final String destino;
-  final bool ehFilmeOuSerie;
-
-  const TelaPlayer({
-    super.key,
-    required this.titulo,
-    required this.subtitulo,
-    required this.tipo,
-    required this.destino,
-    this.ehFilmeOuSerie = false,
-  });
-
-  @override
-  State<TelaPlayer> createState() => _TelaPlayerState();
-}
-
-class _TelaPlayerState extends State<TelaPlayer> {
-  YoutubePlayerController? _ytController;
-  VideoPlayerController? _videoController;
-  BannerAd? _bannerPlayer;
-  bool _bannerPlayerPronto = false;
-  bool _erroSinal = false;
-  bool _carregandoPlayer = true;
-  Timer? _timeoutTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-    if (!kIsWeb) {
-      _bannerPlayer = BannerAd(
-        adUnitId: kBannerPlayerId,
-        size: AdSize.banner,
-        request: const AdRequest(),
-        listener: BannerAdListener(
-          onAdLoaded: (_) {
-            if (mounted) setState(() => _bannerPlayerPronto = true);
-          },
-          onAdFailedToLoad: (ad, _) => ad.dispose(),
-        ),
-      )..load();
-    }
-    _iniciarPlayer();
-  }
-
-  Future<void> _iniciarPlayer() async {
-    setState(() {
-      _erroSinal = false;
-      _carregandoPlayer = true;
-    });
-
-    _timeoutTimer?.cancel();
-    _timeoutTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted && _carregandoPlayer) {
-        setState(() {
-          _erroSinal = true;
-          _carregandoPlayer = false;
-        });
-      }
-    });
-
-    if (widget.tipo == 'youtube_video') {
-      try {
-        WakelockPlus.enable();
-      } catch (_) {}
-      final videoId = _extrairVideoIdYoutube(widget.destino);
-      _ytController = YoutubePlayerController.fromVideoId(
-        videoId: videoId,
-        autoPlay: true,
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: true,
-          mute: false,
-        ),
-      );
-      _timeoutTimer?.cancel();
-      if (mounted) setState(() => _carregandoPlayer = false);
-    } else {
-      try {
-        if (widget.tipo != 'radio') {
-          try {
-            WakelockPlus.enable();
-          } catch (_) {}
-        }
-        _videoController = VideoPlayerController.networkUrl(
-          Uri.parse(widget.destino),
-          formatHint: (!kIsWeb && widget.destino.contains('.m3u8')) ? VideoFormatHint.hls : null,
-          videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
-        );
-        await _videoController!.initialize();
-        await _videoController!.play();
-        _timeoutTimer?.cancel();
-        if (mounted) {
-          setState(() => _carregandoPlayer = false);
-          _videoController!.addListener(() {
-            if (mounted) setState(() {});
-          });
-        }
-      } catch (_) {
-        _timeoutTimer?.cancel();
-        if (mounted) {
-          setState(() {
-            _erroSinal = true;
-            _carregandoPlayer = false;
-          });
-        }
-      }
-    }
-  }
-
-  void _pularSegundos(int segundos) {
-    if (_videoController == null || !_videoController!.value.isInitialized) return;
-    final atual = _videoController!.value.position;
-    final total = _videoController!.value.duration;
-    var novo = atual + Duration(seconds: segundos);
-    if (novo < Duration.zero) novo = Duration.zero;
-    if (novo > total) novo = total;
-    _videoController!.seekTo(novo);
-  }
-
-  Future<void> _espelharTv() async {
-    if (widget.tipo == 'youtube_video') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Toque no ícone de TV (Cast) no canto superior do vídeo do YouTube para enviar à sua Smart TV.'),
-        ),
-      );
-      return;
-    }
-    final uri = Uri.parse(widget.destino);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  void _limparRecursos() {
-    _timeoutTimer?.cancel();
-    try {
-      WakelockPlus.disable();
-    } catch (_) {}
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    _ytController?.close();
-    _videoController?.pause();
-    _videoController?.dispose();
-    _bannerPlayer?.dispose();
-  }
-
-  @override
-  void dispose() {
-    _limparRecursos();
-    super.dispose();
-  }
-
-  String _formatarTempo(Duration d) {
-    final min = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seg = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return d.inHours > 0 ? '${d.inHours}:$min:$seg' : '$min:$seg';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: true,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _limparRecursos();
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.titulo, style: const TextStyle(fontSize: 16)),
-          actions: [
-            IconButton(
-              tooltip: 'Recarregar Sinal',
-              icon: const Icon(Icons.refresh, color: Color(0xFFD4AF37)),
-              onPressed: () {
-                _videoController?.dispose();
-                _videoController = null;
-                _iniciarPlayer();
-              },
-            ),
-            IconButton(
-              tooltip: 'Espelhar na TV',
-              icon: const Icon(Icons.cast, color: Color(0xFFD4AF37)),
-              onPressed: _espelharTv,
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            if (widget.tipo == 'youtube_video' && _ytController != null && !_erroSinal && !_carregandoPlayer)
-              YoutubePlayer(controller: _ytController!, aspectRatio: 16 / 9)
-            else
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Container(
-                  color: Colors.black,
-                  child: _erroSinal
-                      ? const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(
-                            child: Text(
-                              'Atenção: O sinal desta transmissão está indisponível no momento. Este é um problema técnico da própria emissora/fonte externa, e não do aplicativo LZR TV. Tente novamente mais tarde ou escolha outro canal.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFFD4AF37), fontSize: 14),
-                            ),
-                          ),
-                        )
-                      : _carregandoPlayer
-                          ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
-                          : widget.tipo == 'radio'
-                              ? Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.radio, size: 64, color: Color(0xFFD4AF37)),
-                                    const SizedBox(height: 8),
-                                    Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                    const Text('Tocando ao vivo (pode bloquear a tela)', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                                  ],
-                                )
-                              : (_videoController != null && _videoController!.value.isInitialized)
-                                  ? VideoPlayer(_videoController!)
-                                  : const SizedBox.shrink(),
-                ),
-              ),
-            if (_videoController != null && _videoController!.value.isInitialized && !_erroSinal)
-              Container(
-                color: const Color(0xFF161616),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Column(
-                  children: [
-                    if (widget.ehFilmeOuSerie)
-                      Row(
-                        children: [
-                          Text(_formatarTempo(_videoController!.value.position), style: const TextStyle(fontSize: 12)),
-                          Expanded(
-                            child: Slider(
-                              activeColor: const Color(0xFFD4AF37),
-                              inactiveColor: Colors.grey,
-                              min: 0,
-                              max: _videoController!.value.duration.inSeconds.toDouble().clamp(1, double.infinity),
-                              value: _videoController!.value.position.inSeconds
-                                  .toDouble()
-                                  .clamp(0, _videoController!.value.duration.inSeconds.toDouble().clamp(1, double.infinity)),
-                              onChanged: (v) => _videoController!.seekTo(Duration(seconds: v.toInt())),
-                            ),
-                          ),
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.phone_android, size: 18),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
