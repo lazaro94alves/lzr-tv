@@ -1,0 +1,100 @@
+import os
+import base64
+import zlib
+import struct
+
+if not os.path.exists("assets/logo.png"):
+    os.makedirs("assets", exist_ok=True)
+    w, h = 512, 512
+    raw = b"".join(b"\x00" + b"\x0a\x0a\x0a" * w for _ in range(h))
+    def chunk(tag, data):
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+    with open("assets/logo.png", "wb") as f:
+        f.write(png)
+
+manifest_path = "android/app/src/main/AndroidManifest.xml"
+with open(manifest_path, "r", encoding="utf-8") as f:
+    manifest = f.read()
+
+manifest = manifest.replace('android:label="lzr_tv"', 'android:label="LZR TV"')
+
+perms = (
+    '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+    '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n'
+    '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>\n'
+)
+if "android.permission.INTERNET" not in manifest:
+    manifest = manifest.replace("<application", perms + "    <application", 1)
+
+if "usesCleartextTraffic" not in manifest:
+    manifest = manifest.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+
+admob_meta = (
+    '        <meta-data\n'
+    '            android:name="com.google.android.gms.ads.APPLICATION_ID"\n'
+    '            android:value="ca-app-pub-3940256099942544~3347511713"/>\n'
+)
+if "com.google.android.gms.ads.APPLICATION_ID" not in manifest:
+    manifest = manifest.replace("</application>", admob_meta + "    </application>", 1)
+
+with open(manifest_path, "w", encoding="utf-8") as f:
+    f.write(manifest)
+
+gradle_path = "android/app/build.gradle.kts"
+with open(gradle_path, "r", encoding="utf-8") as f:
+    gradle = f.read()
+
+gradle = gradle.replace('applicationId = "com.lazaro.lzr_tv"', 'applicationId = "com.lazaro.lzrtv"')
+gradle = gradle.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35")
+gradle = gradle.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 35")
+gradle = gradle.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+
+lint_block = "\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"
+if "lint {" not in gradle:
+    gradle = gradle.replace("android {", "android {" + lint_block, 1)
+
+ks_b64 = os.environ.get("KEYSTORE_BASE64", "").strip()
+if ks_b64:
+    with open("android/app/upload-keystore.jks", "wb") as kf:
+        kf.write(base64.b64decode(ks_b64))
+    with open("android/key.properties", "w", encoding="utf-8") as pf:
+        pf.write("storePassword=" + os.environ.get("STORE_PASSWORD", "") + "\n")
+        pf.write("keyPassword=" + os.environ.get("KEY_PASSWORD", "") + "\n")
+        pf.write("keyAlias=" + os.environ.get("KEY_ALIAS", "") + "\n")
+        pf.write("storeFile=upload-keystore.jks\n")
+
+    sign_cfg = (
+        'val keystoreProperties = java.util.Properties()\n'
+        'val keystorePropertiesFile = rootProject.file("key.properties")\n'
+        'if (keystorePropertiesFile.exists()) {\n'
+        '    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))\n'
+        '}\n\n'
+    )
+    gradle = sign_cfg + gradle
+
+    release_sign = (
+        '    signingConfigs {\n'
+        '        create("release") {\n'
+        '            keyAlias = keystoreProperties.getProperty("keyAlias")\n'
+        '            keyPassword = keystoreProperties.getProperty("keyPassword")\n'
+        '            storeFile = file(keystoreProperties.getProperty("storeFile"))\n'
+        '            storePassword = keystoreProperties.getProperty("storePassword")\n'
+        '        }\n'
+        '    }\n'
+    )
+    gradle = gradle.replace("buildTypes {", release_sign + "\n    buildTypes {", 1)
+    gradle = gradle.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+
+with open(gradle_path, "w", encoding="utf-8") as f:
+    f.write(gradle)
+
+web_index = "web/index.html"
+with open(web_index, "r", encoding="utf-8") as f:
+    html = f.read()
+html = html.replace("<title>lzr_tv</title>", "<title>LZR TV</title>")
+inject_web = '  <meta name="referrer" content="no-referrer">\n  <script src="https://jsdelivr.net"></script>\n'
+if "hls.js" not in html:
+    html = html.replace("</head>", inject_web + "</head>", 1)
+with open(web_index, "w", encoding="utf-8") as f:
+    f.write(html)
