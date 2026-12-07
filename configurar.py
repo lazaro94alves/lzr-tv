@@ -46,7 +46,7 @@ with open(gradle_path, "r", encoding="utf-8") as f:
     gradle = f.read()
 
 gradle = gradle.replace('applicationId = "com.lazaro.lzr_tv"', 'applicationId = "com.lazaro.lzrtv"')
-gradle = gradle.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35")
+gradle = gradle.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
 gradle = gradle.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 35")
 gradle = gradle.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
 
