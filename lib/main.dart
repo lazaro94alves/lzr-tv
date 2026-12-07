@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'ad_stub.dart' if (dart.library.io) 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'abas_conteudo.dart';
-import 'tela_player.dart';
 
 const String kDomGithub = 'raw.githubusercontent' '.com';
 const String kDomPlay = 'play.google' '.com';
@@ -76,6 +78,16 @@ String normalizarTexto(String texto) {
   return res.trim();
 }
 
+String extrairVideoIdYoutube(String entrada) {
+  final regExp = RegExp(
+    r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})',
+  );
+  final match = regExp.firstMatch(entrada);
+  if (match != null && match.groupCount >= 1) {
+    return match.group(1)!;
+  }
+  return entrada.trim();
+}
 class TelaPrincipal extends StatefulWidget {
   const TelaPrincipal({super.key});
 
@@ -101,6 +113,9 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   List<dynamic> _filmesSeries = [];
   List<dynamic> _radios = [];
   List<String> _favoritosIds = [];
+
+  String _redeTvSelecionada = 'Todas';
+  String _estadoTvSelecionado = 'Todos';
 
   BannerAd? _bannerPrincipal;
   bool _bannerPronto = false;
@@ -181,7 +196,6 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     await _carregarRadiosBrasil();
     if (mounted) setState(() => _carregando = false);
   }
-
   Future<void> _carregarRadiosBrasil() async {
     const sufixo = '.api.radio-browser' '.info';
     const prefixos = ['de1', 'at1', 'nl1'];
@@ -270,7 +284,6 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     _interstitialAd?.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -315,3 +328,640 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
                     icon: const Icon(Icons.phone_android, size: 18),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
+                      child: Text('Compartilhar para Play Store', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    onPressed: () => _compartilharWhatsApp(
+                      'Assista Futebol ao vivo, TV Aberta, Filmes Dublados e Rádios de graça no LZR TV! Baixe na Play Store: $_linkPlayStore',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF121212),
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.phone_iphone, size: 18),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Compartilhar para Site', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    onPressed: () => _compartilharWhatsApp(
+                      'Assista Futebol ao vivo, TV Aberta, Filmes Dublados e Rádios de graça no LZR TV direto pelo navegador: $_linkSite',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: TextField(
+              controller: _buscaController,
+              onChanged: (valor) => setState(() => _termoBusca = normalizarTexto(valor)),
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Pesquisar time, canal, filme dublado ou rádio...',
+                hintStyle: const TextStyle(color: Colors.grey),
+                prefixIcon: const Icon(Icons.search, color: Color(0xFFD4AF37)),
+                suffixIcon: _termoBusca.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.grey),
+                        onPressed: () {
+                          _buscaController.clear();
+                          setState(() => _termoBusca = '');
+                        },
+                      )
+                    : null,
+                filled: true,
+                fillColor: const Color(0xFF161616),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Color(0xFFD4AF37), width: 1),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Color(0xFFFFD700), width: 1.8),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _carregando
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
+                : _construirAbaAtual(),
+          ),
+          if (_bannerPronto && _bannerPrincipal != null && !kIsWeb)
+            Container(
+              color: const Color(0xFF0A0A0A),
+              width: _bannerPrincipal!.size.width.toDouble(),
+              height: _bannerPrincipal!.size.height.toDouble(),
+              child: AdWidget(ad: _bannerPrincipal!),
+            ),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _abaAtual,
+        onTap: (idx) => setState(() => _abaAtual = idx),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.sports_soccer), label: 'Futebol'),
+          BottomNavigationBarItem(icon: Icon(Icons.tv), label: 'TV'),
+          BottomNavigationBarItem(icon: Icon(Icons.movie), label: 'Filmes & Séries'),
+          BottomNavigationBarItem(icon: Icon(Icons.radio), label: 'Rádio'),
+        ],
+      ),
+    );
+  }
+  bool _combinaBusca(Map<String, dynamic> item) {
+    if (_termoBusca.isEmpty) return true;
+    final texto = normalizarTexto(
+      '${item['times'] ?? ''} ${item['campeonato'] ?? ''} ${item['nome'] ?? ''} ${item['rede'] ?? ''} ${item['estado'] ?? ''} ${item['titulo'] ?? ''} ${item['genero'] ?? ''} ${item['estilo'] ?? ''} ${item['tags'] ?? ''}',
+    );
+    return _termoBusca.split(' ').where((p) => p.isNotEmpty).every((p) => texto.contains(p));
+  }
+
+  Widget _construirAbaAtual() {
+    if (_abaAtual == 0) return _listaFutebol();
+    if (_abaAtual == 1) return _listaTv();
+    if (_abaAtual == 2) return _listaFilmesSeries();
+    return _listaRadios();
+  }
+
+  Widget _listaFutebol() {
+    final filtrados = _futebol.where((e) => _combinaBusca(e)).toList();
+    if (filtrados.isEmpty) {
+      return const Center(child: Text('Nenhuma partida encontrada.', style: TextStyle(color: Colors.grey)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: filtrados.length,
+      itemBuilder: (_, i) {
+        final item = filtrados[i];
+        return _cartaoPadrao(
+          icone: Icons.sports_soccer,
+          titulo: item['times'] ?? '',
+          subtitulo: '${item['campeonato'] ?? ''} • ${item['data_hora'] ?? ''}',
+          onTap: () => _abrirComRegraDeAnuncio(
+            sessaoId: item['id'] ?? 'fut_$i',
+            titulo: item['times'] ?? 'Futebol Ao Vivo',
+            subtitulo: '${item['campeonato'] ?? ''} • ${item['data_hora'] ?? ''}',
+            tipo: item['tipo'] ?? 'youtube_video',
+            destino: item['video_id'] ?? item['url'] ?? '',
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _listaTv() {
+    final redes = ['Todas', 'Globo', 'Band', 'SBT', 'Record'];
+    final estados = ['Todos', 'Nacional', 'PE', 'SP', 'RJ', 'BA', 'MG', 'CE', 'PR', 'RS'];
+    final filtrados = _tv.where((e) {
+      final okRede = _redeTvSelecionada == 'Todas' || e['rede'] == _redeTvSelecionada;
+      final okEstado = _estadoTvSelecionado == 'Todos' || e['estado'] == _estadoTvSelecionado;
+      return okRede && okEstado && _combinaBusca(e);
+    }).toList();
+
+    return Column(
+      children: [
+        _barraFiltros(redes, _redeTvSelecionada, (v) => setState(() => _redeTvSelecionada = v)),
+        _barraFiltros(estados, _estadoTvSelecionado, (v) => setState(() => _estadoTvSelecionado = v)),
+        Expanded(
+          child: filtrados.isEmpty
+              ? const Center(child: Text('Nenhum canal encontrado.', style: TextStyle(color: Colors.grey)))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: filtrados.length,
+                  itemBuilder: (_, i) {
+                    final item = filtrados[i];
+                    return _cartaoPadrao(
+                      icone: Icons.tv,
+                      titulo: item['nome'] ?? '',
+                      subtitulo: '${item['rede']} • ${item['estado']}',
+                      onTap: () => _abrirComRegraDeAnuncio(
+                        sessaoId: item['id'] ?? 'tv_$i',
+                        titulo: item['nome'] ?? 'TV Ao Vivo',
+                        subtitulo: '${item['rede']} • ${item['estado']}',
+                        tipo: item['tipo'] ?? 'youtube_video',
+                        destino: item['video_id'] ?? item['url'] ?? '',
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _barraFiltros(List<String> opcoes, String atual, Function(String) onSelect) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: Row(
+        children: opcoes.map((op) {
+          final ativo = atual == op;
+          return Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ChoiceChip(
+              label: Text(op),
+              selected: ativo,
+              selectedColor: const Color(0xFFD4AF37),
+              labelStyle: TextStyle(color: ativo ? Colors.black : Colors.white, fontSize: 12),
+              onSelected: (_) => onSelect(op),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+  Widget _listaFilmesSeries() {
+    final filtrados = _filmesSeries.where((e) => _combinaBusca(e)).toList();
+    if (filtrados.isEmpty) {
+      return const Center(child: Text('Nenhum filme ou série dublado encontrado.', style: TextStyle(color: Colors.grey)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: filtrados.length,
+      itemBuilder: (_, i) {
+        final item = filtrados[i];
+        final ehSerie = item['categoria'] == 'Série';
+        return _cartaoPadrao(
+          icone: ehSerie ? Icons.video_library : Icons.movie,
+          titulo: item['titulo'] ?? '',
+          subtitulo: '${item['categoria']} • ${item['genero'] ?? 'Dublado'}',
+          onTap: () {
+            if (ehSerie) {
+              _mostrarEpisodiosSerie(item);
+            } else {
+              _abrirComRegraDeAnuncio(
+                sessaoId: item['id'] ?? 'filme_$i',
+                titulo: item['titulo'] ?? 'Filme Dublado',
+                subtitulo: item['genero'] ?? '100% Dublado',
+                tipo: item['tipo'] ?? 'direto',
+                destino: item['video_id'] ?? item['url'] ?? '',
+                ehFilmeOuSerie: true,
+              );
+            }
+          },
+        );
+      },
+    );
+  }
+
+  void _mostrarEpisodiosSerie(Map<String, dynamic> serie) {
+    final List episodios = serie['episodios'] ?? [];
+    final String serieId = serie['id'] ?? serie['titulo'] ?? 'serie';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF161616),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (_) => ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: episodios.length,
+        itemBuilder: (_, idx) {
+          final ep = episodios[idx];
+          return ListTile(
+            leading: const Icon(Icons.play_arrow, color: Color(0xFFD4AF37)),
+            title: Text(ep['titulo'] ?? 'Episódio ${idx + 1}', style: const TextStyle(color: Colors.white)),
+            onTap: () {
+              Navigator.pop(context);
+              _abrirComRegraDeAnuncio(
+                sessaoId: serieId,
+                titulo: '${serie['titulo']} - ${ep['titulo']}',
+                subtitulo: '100% Dublado em Português',
+                tipo: ep['tipo'] ?? 'direto',
+                destino: ep['video_id'] ?? ep['url'] ?? '',
+                ehFilmeOuSerie: true,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _listaRadios() {
+    final filtrados = _radios.where((e) => _combinaBusca(e)).toList();
+    if (filtrados.isEmpty) {
+      return const Center(child: Text('Nenhuma rádio encontrada.', style: TextStyle(color: Colors.grey)));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: filtrados.length,
+      itemBuilder: (_, i) {
+        final item = filtrados[i];
+        final id = item['id'] ?? 'rad_$i';
+        final fav = _favoritosIds.contains(id);
+        return Card(
+          color: const Color(0xFF161616),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFD4AF37), width: 1),
+          ),
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFF0A0A0A),
+              child: Icon(Icons.radio, color: Color(0xFFD4AF37)),
+            ),
+            title: Text(item['nome'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('${item['estado'] ?? 'BR'} • ${item['estilo'] ?? 'Ao Vivo'}', style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12)),
+            trailing: IconButton(
+              icon: Icon(fav ? Icons.star : Icons.star_border, color: const Color(0xFFD4AF37)),
+              onPressed: () => _alternarFavorito(id),
+            ),
+            onTap: () => _abrirComRegraDeAnuncio(
+              sessaoId: id,
+              titulo: item['nome'] ?? 'Rádio Ao Vivo',
+              subtitulo: '${item['estado'] ?? 'BR'} • ${item['estilo'] ?? ''}',
+              tipo: 'radio',
+              destino: item['url'] ?? '',
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _cartaoPadrao({
+    required IconData icone,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      color: const Color(0xFF161616),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFD4AF37), width: 1),
+      ),
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: const Color(0xFF0A0A0A),
+          child: Icon(icone, color: const Color(0xFFD4AF37)),
+        ),
+        title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(subtitulo, style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12)),
+        trailing: const Icon(Icons.play_circle_fill, color: Color(0xFFD4AF37), size: 32),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+class TelaPlayer extends StatefulWidget {
+  final String titulo;
+  final String subtitulo;
+  final String tipo;
+  final String destino;
+  final bool ehFilmeOuSerie;
+
+  const TelaPlayer({
+    super.key,
+    required this.titulo,
+    required this.subtitulo,
+    required this.tipo,
+    required this.destino,
+    this.ehFilmeOuSerie = false,
+  });
+
+  @override
+  State<TelaPlayer> createState() => _TelaPlayerState();
+}
+
+class _TelaPlayerState extends State<TelaPlayer> {
+  YoutubePlayerController? _ytController;
+  VideoPlayerController? _videoController;
+  BannerAd? _bannerPlayer;
+  bool _bannerPlayerPronto = false;
+  bool _erroSinal = false;
+  bool _carregandoPlayer = true;
+  Timer? _timeoutTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    if (!kIsWeb) {
+      _bannerPlayer = BannerAd(
+        adUnitId: kBannerAdUnitId,
+        size: AdSize.banner,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: (_) {
+            if (mounted) setState(() => _bannerPlayerPronto = true);
+          },
+          onAdFailedToLoad: (ad, _) => ad.dispose(),
+        ),
+      )..load();
+    }
+    _iniciarPlayer();
+  }
+
+  Future<void> _iniciarPlayer() async {
+    setState(() {
+      _erroSinal = false;
+      _carregandoPlayer = true;
+    });
+
+    _timeoutTimer?.cancel();
+    _timeoutTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted && _carregandoPlayer) {
+        setState(() {
+          _erroSinal = true;
+          _carregandoPlayer = false;
+        });
+      }
+    });
+
+    if (widget.tipo == 'youtube_video') {
+      try {
+        WakelockPlus.enable();
+      } catch (_) {}
+      final videoId = extrairVideoIdYoutube(widget.destino);
+      _ytController = YoutubePlayerController.fromVideoId(
+        videoId: videoId,
+        autoPlay: true,
+        params: const YoutubePlayerParams(
+          showControls: true,
+          showFullscreenButton: true,
+          mute: false,
+        ),
+      );
+      _timeoutTimer?.cancel();
+      if (mounted) setState(() => _carregandoPlayer = false);
+    } else {
+      try {
+        if (widget.tipo != 'radio') {
+          try {
+            WakelockPlus.enable();
+          } catch (_) {}
+        }
+        _videoController = VideoPlayerController.networkUrl(
+          Uri.parse(widget.destino),
+          formatHint: (!kIsWeb && widget.destino.contains('.m3u8')) ? VideoFormatHint.hls : null,
+          videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
+        );
+        await _videoController!.initialize();
+        await _videoController!.play();
+        _timeoutTimer?.cancel();
+        if (mounted) {
+          setState(() => _carregandoPlayer = false);
+          _videoController!.addListener(() {
+            if (mounted) setState(() {});
+          });
+        }
+      } catch (_) {
+        _timeoutTimer?.cancel();
+        if (mounted) {
+          setState(() {
+            _erroSinal = true;
+            _carregandoPlayer = false;
+          });
+        }
+      }
+    }
+  }
+  void _pularSegundos(int segundos) {
+    if (_videoController == null || !_videoController!.value.isInitialized) return;
+    final atual = _videoController!.value.position;
+    final total = _videoController!.value.duration;
+    var novo = atual + Duration(seconds: segundos);
+    if (novo < Duration.zero) novo = Duration.zero;
+    if (novo > total) novo = total;
+    _videoController!.seekTo(novo);
+  }
+
+  Future<void> _espelharTv() async {
+    if (widget.tipo == 'youtube_video') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Toque no ícone de TV (Cast) no canto superior do vídeo do YouTube para enviar à sua Smart TV.'),
+        ),
+      );
+      return;
+    }
+    final uri = Uri.parse(widget.destino);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  void _limparRecursos() {
+    _timeoutTimer?.cancel();
+    try {
+      WakelockPlus.disable();
+    } catch (_) {}
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    _ytController?.close();
+    _videoController?.pause();
+    _videoController?.dispose();
+    _bannerPlayer?.dispose();
+  }
+
+  @override
+  void dispose() {
+    _limparRecursos();
+    super.dispose();
+  }
+
+  String _formatarTempo(Duration d) {
+    final min = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seg = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return d.inHours > 0 ? '${d.inHours}:$min:$seg' : '$min:$seg';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _limparRecursos();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.titulo, style: const TextStyle(fontSize: 16)),
+          actions: [
+            IconButton(
+              tooltip: 'Recarregar Sinal',
+              icon: const Icon(Icons.refresh, color: Color(0xFFD4AF37)),
+              onPressed: () {
+                _videoController?.dispose();
+                _videoController = null;
+                _iniciarPlayer();
+              },
+            ),
+            IconButton(
+              tooltip: 'Espelhar na TV',
+              icon: const Icon(Icons.cast, color: Color(0xFFD4AF37)),
+              onPressed: _espelharTv,
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (widget.tipo == 'youtube_video' && _ytController != null && !_erroSinal && !_carregandoPlayer)
+              YoutubePlayer(controller: _ytController!, aspectRatio: 16 / 9)
+            else
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Container(
+                  color: Colors.black,
+                  child: _erroSinal
+                      ? const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(
+                            child: Text(
+                              'Atenção: O sinal desta transmissão está indisponível no momento. Este é um problema técnico da própria emissora/fonte externa, e não do aplicativo LZR TV. Tente novamente mais tarde ou escolha outro canal.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Color(0xFFD4AF37), fontSize: 14),
+                            ),
+                          ),
+                        )
+                      : _carregandoPlayer
+                          ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
+                          : widget.tipo == 'radio'
+                              ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.radio, size: 64, color: Color(0xFFD4AF37)),
+                                    const SizedBox(height: 8),
+                                    Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    const Text('Tocando ao vivo (pode bloquear a tela)', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                  ],
+                                )
+                              : (_videoController != null && _videoController!.value.isInitialized)
+                                  ? VideoPlayer(_videoController!)
+                                  : const SizedBox.shrink(),
+                ),
+              ),
+            if (_videoController != null && _videoController!.value.isInitialized && !_erroSinal)
+              Container(
+                color: const Color(0xFF161616),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Column(
+                  children: [
+                    if (widget.ehFilmeOuSerie)
+                      Row(
+                        children: [
+                          Text(_formatarTempo(_videoController!.value.position), style: const TextStyle(fontSize: 12)),
+                          Expanded(
+                            child: Slider(
+                              activeColor: const Color(0xFFD4AF37),
+                              inactiveColor: Colors.grey,
+                              min: 0,
+                              max: _videoController!.value.duration.inSeconds.toDouble().clamp(1, double.infinity),
+                              value: _videoController!.value.position.inSeconds
+                                  .toDouble()
+                                  .clamp(0, _videoController!.value.duration.inSeconds.toDouble().clamp(1, double.infinity)),
+                              onChanged: (v) => _videoController!.seekTo(Duration(seconds: v.toInt())),
+                            ),
+                          ),
+                          Text(_formatarTempo(_videoController!.value.duration), style: const TextStyle(fontSize: 12)),
+                        ],
+                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.ehFilmeOuSerie)
+                          IconButton(
+                            icon: const Icon(Icons.replay_10, color: Color(0xFFD4AF37), size: 32),
+                            onPressed: () => _pularSegundos(-10),
+                          ),
+                        const SizedBox(width: 16),
+                        IconButton(
+                          icon: Icon(
+                            _videoController!.value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                            color: const Color(0xFFD4AF37),
+                            size: 46,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _videoController!.value.isPlaying ? _videoController!.pause() : _videoController!.play();
+                            });
+                          },
+                        ),
+                        const SizedBox(width: 16),
+                        if (widget.ehFilmeOuSerie)
+                          IconButton(
+                            icon: const Icon(Icons.forward_10, color: Color(0xFFD4AF37), size: 32),
+                            onPressed: () => _pularSegundos(10),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.titulo, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFD4AF37))),
+                    const SizedBox(height: 6),
+                    Text(widget.subtitulo, style: const TextStyle(color: Colors.grey)),
+                  ],
+                ),
+              ),
+            ),
+            if (_bannerPlayerPronto && _bannerPlayer != null && !kIsWeb)
+              Align(
+                alignment: Alignment.bottomRight,
+                child: SizedBox(
+                  width: _bannerPlayer!.size.width.toDouble(),
+                  height: _bannerPlayer!.size.height.toDouble(),
+                  child: AdWidget(ad: _bannerPlayer!),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
