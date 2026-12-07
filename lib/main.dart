@@ -677,9 +677,13 @@ class _TelaPlayerState extends State<TelaPlayer> {
   VideoPlayerController? _videoController;
   BannerAd? _bannerPlayer;
   bool _bannerPlayerPronto = false;
+  bool _mostrarBanner7Min = true;
+  bool _podeFecharBanner = false;
   bool _erroSinal = false;
   bool _carregandoPlayer = true;
   Timer? _timeoutTimer;
+  Timer? _timerCiclo7Min;
+  Timer? _timerBotaoFechar;
 
   @override
   void initState() {
@@ -690,21 +694,50 @@ class _TelaPlayerState extends State<TelaPlayer> {
       DeviceOrientation.landscapeRight,
     ]);
     if (!kIsWeb) {
-      _bannerPlayer = BannerAd(
-        adUnitId: kBannerAdUnitId,
-        size: AdSize.banner,
-        request: const AdRequest(),
-        listener: BannerAdListener(
-          onAdLoaded: (_) {
-            if (mounted) setState(() => _bannerPlayerPronto = true);
-          },
-          onAdFailedToLoad: (ad, _) => ad.dispose(),
-        ),
-      )..load();
+      _iniciarBannerPlayer();
+      _iniciarCiclo7Minutos();
     }
     _iniciarPlayer();
   }
 
+  void _iniciarBannerPlayer() {
+    _bannerPlayer?.dispose();
+    _bannerPlayerPronto = false;
+    _bannerPlayer = BannerAd(
+      adUnitId: kBannerAdUnitId,
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) {
+          if (mounted) {
+            setState(() {
+              _bannerPlayerPronto = true;
+              _mostrarBanner7Min = true;
+              _podeFecharBanner = false;
+            });
+            _agendarBotaoFechar();
+          }
+        },
+        onAdFailedToLoad: (ad, _) => ad.dispose(),
+      ),
+    )..load();
+  }
+
+  void _agendarBotaoFechar() {
+    _timerBotaoFechar?.cancel();
+    _timerBotaoFechar = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _podeFecharBanner = true);
+    });
+  }
+
+  void _iniciarCiclo7Minutos() {
+    _timerCiclo7Min?.cancel();
+    _timerCiclo7Min = Timer.periodic(const Duration(minutes: 7), (_) {
+      if (mounted) {
+        _iniciarBannerPlayer();
+      }
+    });
+  }
   Future<void> _iniciarPlayer() async {
     setState(() {
       _erroSinal = false;
@@ -768,6 +801,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
       }
     }
   }
+
   void _pularSegundos(int segundos) {
     if (_videoController == null || !_videoController!.value.isInitialized) return;
     final atual = _videoController!.value.position;
@@ -793,6 +827,8 @@ class _TelaPlayerState extends State<TelaPlayer> {
 
   void _limparRecursos() {
     _timeoutTimer?.cancel();
+    _timerCiclo7Min?.cancel();
+    _timerBotaoFechar?.cancel();
     try {
       WakelockPlus.disable();
     } catch (_) {}
@@ -814,7 +850,6 @@ class _TelaPlayerState extends State<TelaPlayer> {
     final seg = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return d.inHours > 0 ? '${d.inHours}:$min:$seg' : '$min:$seg';
   }
-
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -949,13 +984,33 @@ class _TelaPlayerState extends State<TelaPlayer> {
                 ),
               ),
             ),
-            if (_bannerPlayerPronto && _bannerPlayer != null && !kIsWeb)
+            if (_bannerPlayerPronto && _bannerPlayer != null && _mostrarBanner7Min && !kIsWeb)
               Align(
                 alignment: Alignment.bottomRight,
-                child: SizedBox(
-                  width: _bannerPlayer!.size.width.toDouble(),
-                  height: _bannerPlayer!.size.height.toDouble(),
-                  child: AdWidget(ad: _bannerPlayer!),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_podeFecharBanner)
+                      GestureDetector(
+                        onTap: () => setState(() => _mostrarBanner7Min = false),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          margin: const EdgeInsets.only(bottom: 2, right: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF222222),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: const Color(0xFFD4AF37), width: 0.8),
+                          ),
+                          child: const Text('Fechar anúncio [X]', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 11)),
+                        ),
+                      ),
+                    SizedBox(
+                      width: _bannerPlayer!.size.width.toDouble(),
+                      height: _bannerPlayer!.size.height.toDouble(),
+                      child: AdWidget(ad: _bannerPlayer!),
+                    ),
+                  ],
                 ),
               ),
           ],
