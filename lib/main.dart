@@ -15,6 +15,7 @@ const String kDomGithub = 'raw.githubusercontent' '.com';
 const String kDomPlay = 'play.google' '.com';
 const String kDomSite = 'lazaro94alves.github' '.io';
 const String kDomWhats = 'api.whatsapp' '.com';
+const String kYoutubeOrigin = 'https:' '//www.youtube-nocookie' '.com';
 
 final Uri kCatalogoUri = Uri.https(
   kDomGithub,
@@ -740,6 +741,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
       }
     });
   }
+
   Future<void> _iniciarPlayer() async {
     setState(() {
       _erroSinal = false;
@@ -768,6 +770,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
           showControls: true,
           showFullscreenButton: true,
           mute: false,
+          origin: kYoutubeOrigin,
         ),
       );
       _timeoutTimer?.cancel();
@@ -803,7 +806,6 @@ class _TelaPlayerState extends State<TelaPlayer> {
       }
     }
   }
-
   void _pularSegundos(int segundos) {
     if (_videoController == null || !_videoController!.value.isInitialized) return;
     final atual = _videoController!.value.position;
@@ -852,6 +854,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
     final seg = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return d.inHours > 0 ? '${d.inHours}:$min:$seg' : '$min:$seg';
   }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
