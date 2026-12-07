@@ -5,69 +5,150 @@
   },
   "futebol": [
     {
-      "id": "fut_1",
-      "times": "CazéTV • Futebol e Esportes Ao Vivo",
+      "id": "fut_cazetv",
+      "times": "CazéTV • Futebol Ao Vivo",
       "campeonato": "Transmissão Oficial",
       "data_hora": "Ao Vivo",
-      "tipo": "youtube_video",
-      "video_id": "jfKfPfyJRdk",
+      "tipo": "youtube_channel",
+      "channel_id": "UCZiYbVptd3PVPf4f6eR6GJg",
       "tags": "cazetv futebol ao vivo brasileirao copa"
     },
     {
-      "id": "fut_2",
+      "id": "fut_goat",
       "times": "Canal GOAT • Futebol Ao Vivo",
       "campeonato": "Transmissão Oficial",
       "data_hora": "Ao Vivo",
-      "tipo": "youtube_video",
-      "video_id": "5qap5aO4i9A",
+      "tipo": "youtube_channel",
+      "channel_id": "UCk4G_6042i22-2S7f2h38eA",
       "tags": "goat futebol ao vivo serie b"
     },
     {
-      "id": "fut_3",
+      "id": "fut_jp",
       "times": "Jovem Pan Esportes • Ao Vivo",
-      "campeonato": "Debate e Transmissão",
+      "campeonato": "Jogos e Debates",
       "data_hora": "Ao Vivo",
-      "tipo": "youtube_video",
-      "video_id": "21X5lGlDOfg",
+      "tipo": "youtube_channel",
+      "channel_id": "UCv-Nx8pSfG_LxbViMz14RWQ",
       "tags": "jovem pan esportes futebol ao vivo"
+    },
+    {
+      "id": "fut_tnt",
+      "times": "TNT Sports Brasil • Ao Vivo",
+      "campeonato": "Champions e Brasileirão",
+      "data_hora": "Ao Vivo",
+      "tipo": "youtube_channel",
+      "channel_id": "UCs-6s_2-2B_i7o8f3A1044w",
+      "tags": "tnt sports futebol ao vivo champions"
     }
   ],
   "tv": [
     {
-      "id": "tv_globo_pe",
-      "nome": "Globo Pernambuco (Sinal Oficial)",
+      "id": "tv_globo_nac",
+      "nome": "TV Globo Nacional (Sinal Oficial)",
       "rede": "Globo",
-      "estado": "PE",
-      "tipo": "youtube_video",
-      "video_id": "21X5lGlDOfg",
-      "tags": "globo pernambuco recife tv aberta"
+      "estado": "Nacional",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo nacional ao vivo"
     },
     {
-      "id": "tv_band",
+      "id": "tv_globo_pe",
+      "nome": "Globo Pernambuco (Recife / Interior)",
+      "rede": "Globo",
+      "estado": "PE",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo pernambuco pe recife"
+    },
+    {
+      "id": "tv_globo_sp",
+      "nome": "Globo São Paulo",
+      "rede": "Globo",
+      "estado": "SP",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo sao paulo sp"
+    },
+    {
+      "id": "tv_globo_rj",
+      "nome": "Globo Rio de Janeiro",
+      "rede": "Globo",
+      "estado": "RJ",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo rio de janeiro rj"
+    },
+    {
+      "id": "tv_globo_ba",
+      "nome": "TV Bahia (Globo BA)",
+      "rede": "Globo",
+      "estado": "BA",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo bahia ba salvador"
+    },
+    {
+      "id": "tv_globo_mg",
+      "nome": "Globo Minas (MG)",
+      "rede": "Globo",
+      "estado": "MG",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo minas gerais mg"
+    },
+    {
+      "id": "tv_globo_ce",
+      "nome": "TV Verdes Mares (Globo CE)",
+      "rede": "Globo",
+      "estado": "CE",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo ceara ce fortaleza"
+    },
+    {
+      "id": "tv_globo_pr",
+      "nome": "RPC TV (Globo PR)",
+      "rede": "Globo",
+      "estado": "PR",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo parana pr curitiba"
+    },
+    {
+      "id": "tv_globo_rs",
+      "nome": "RBS TV (Globo RS)",
+      "rede": "Globo",
+      "estado": "RS",
+      "tipo": "externo",
+      "url": "https://globo.com",
+      "tags": "globo rio grande do sul rs"
+    },
+    {
+      "id": "tv_band_nac",
       "nome": "Band Jornalismo Ao Vivo",
       "rede": "Band",
       "estado": "Nacional",
-      "tipo": "youtube_video",
-      "video_id": "9Auq9mYxFEE",
-      "tags": "band jornalismo ao vivo"
+      "tipo": "youtube_channel",
+      "channel_id": "UCoa-D_VfuyFRGcexXkndgOg",
+      "tags": "band nacional ao vivo"
     },
     {
-      "id": "tv_sbt",
-      "nome": "SBT News Ao Vivo 24h",
+      "id": "tv_sbt_nac",
+      "nome": "SBT News Ao Vivo",
       "rede": "SBT",
       "estado": "Nacional",
-      "tipo": "youtube_video",
-      "video_id": "gCNeDWCI0vo",
-      "tags": "sbt news ao vivo"
+      "tipo": "youtube_channel",
+      "channel_id": "UC8-2-0n_yC040A1u0t-3-3w",
+      "tags": "sbt nacional ao vivo"
     },
     {
-      "id": "tv_record",
-      "nome": "Record News Ao Vivo 24h",
+      "id": "tv_record_nac",
+      "nome": "Record News Ao Vivo",
       "rede": "Record",
       "estado": "Nacional",
-      "tipo": "youtube_video",
-      "video_id": "vOTiJkg1voo",
-      "tags": "record news ao vivo"
+      "tipo": "youtube_channel",
+      "channel_id": "UCuiLR4p6wQ3xLEm15pEn1Xw",
+      "tags": "record nacional ao vivo"
     }
   ],
   "filmes_series": [
@@ -76,56 +157,60 @@
       "categoria": "Filme",
       "titulo": "A Noite dos Mortos-Vivos (Dublado)",
       "genero": "Terror / Clássico",
-      "tipo": "direto",
-      "url": "https://googleapis.com",
-      "tags": "filme dublado classico terror"
+      "capa": "https://wikimedia.org",
+      "tipo": "youtube_video",
+      "video_id": "H91BxkiuiaE",
+      "tags": "filme dublado terror classico"
     },
     {
       "id": "filme_2",
       "categoria": "Filme",
-      "titulo": "Sintel • Aventura Fantástica (Dublado)",
-      "genero": "Aventura / Animação",
-      "tipo": "direto",
-      "url": "https://googleapis.com",
-      "tags": "filme dublado aventura animacao"
+      "titulo": "O Garoto • Charlie Chaplin (Dublado)",
+      "genero": "Comédia / Drama",
+      "capa": "https://wikimedia.org",
+      "tipo": "youtube_video",
+      "video_id": "f4w2s7P-17I",
+      "tags": "filme dublado comedia chaplin"
     },
     {
       "id": "filme_3",
       "categoria": "Filme",
-      "titulo": "Tears of Steel • Ficção Científica (Dublado)",
-      "genero": "Ação / Ficção",
-      "tipo": "direto",
-      "url": "https://googleapis.com",
-      "tags": "filme dublado acao ficcao"
+      "titulo": "Charada • Suspense Clássico (Dublado)",
+      "genero": "Suspense / Romance",
+      "capa": "https://wikimedia.org",
+      "tipo": "youtube_video",
+      "video_id": "1X3b-yB22h4",
+      "tags": "filme dublado suspense"
     },
     {
       "id": "serie_1",
       "categoria": "Série",
-      "titulo": "Coleção Aventura • Temporada 1 (Dublado)",
-      "genero": "Ação / Aventura",
-      "tags": "serie dublada acao aventura",
+      "titulo": "Sherlock Holmes • Série Completa (Dublado)",
+      "genero": "Investigação / Mistério",
+      "capa": "https://wikimedia.org",
+      "tags": "serie dublada sherlock holmes misterio",
       "episodios": [
         {
-          "titulo": "Episódio 01 - O Início (Dublado)",
-          "tipo": "direto",
-          "url": "https://googleapis.com"
+          "titulo": "Episódio 01 - O Caso Cunningham (Dublado)",
+          "tipo": "youtube_video",
+          "video_id": "e6F1rW3P2l4"
         },
         {
-          "titulo": "Episódio 02 - A Jornada (Dublado)",
-          "tipo": "direto",
-          "url": "https://googleapis.com"
+          "titulo": "Episódio 02 - A Liga dos Cabeças Vermelhas (Dublado)",
+          "tipo": "youtube_video",
+          "video_id": "x0-W7T3fA6k"
         }
       ]
     }
   ],
   "radios_destaque": [
     {
-      "id": "rad_pe_1",
+      "id": "rad_pe_jornal",
       "nome": "Rádio Jornal Recife 90.3 FM",
       "estado": "PE",
       "estilo": "Esportes e Notícias",
-      "url": "https://zeno.fm",
-      "tags": "radio jornal recife pe futebol"
+      "url": "https://streamtheworld.com",
+      "tags": "radio jornal recife pernambuco pe futebol"
     }
   ]
 }
