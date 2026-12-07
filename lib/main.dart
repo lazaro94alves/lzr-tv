@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -15,7 +16,6 @@ const String kDomGithub = 'raw.githubusercontent' '.com';
 const String kDomPlay = 'play.google' '.com';
 const String kDomSite = 'lazaro94alves.github' '.io';
 const String kDomWhats = 'api.whatsapp' '.com';
-const String kYoutubeOrigin = 'https:' '//www.youtube-nocookie' '.com';
 
 final Uri kCatalogoUri = Uri.https(
   kDomGithub,
@@ -207,9 +207,9 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
         final uri = Uri.https(
           '$p$sufixo',
           '/json/stations/bycountrycodeexact/BR',
-          {'limit': '300', 'order': 'clickcount', 'reverse': 'true'},
+          {'limit': '5000', 'order': 'clickcount', 'reverse': 'true', 'hidebroken': 'true'},
         );
-        final r = await http.get(uri).timeout(const Duration(seconds: 5));
+        final r = await http.get(uri).timeout(const Duration(seconds: 8));
         if (r.statusCode == 200) {
           final List lista = jsonDecode(utf8.decode(r.bodyBytes));
           for (final st in lista) {
@@ -231,15 +231,21 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
     }
   }
 
-  void _abrirComRegraDeAnuncio({
+  Future<void> _abrirComRegraDeAnuncio({
     required String sessaoId,
     required String titulo,
     required String subtitulo,
     required String tipo,
     required String destino,
     bool ehFilmeOuSerie = false,
-  }) {
-    void irParaPlayer() {
+  }) async {
+    Future<void> irParaDestino() async {
+      if (tipo == 'externo') {
+        final uri = Uri.parse(destino);
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return;
+      }
+      if (!mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -260,18 +266,18 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
         onAdDismissedFullScreenContent: (ad) {
           ad.dispose();
           _carregarIntersticial();
-          irParaPlayer();
+          irParaDestino();
         },
         onAdFailedToShowFullScreenContent: (ad, _) {
           ad.dispose();
           _carregarIntersticial();
-          irParaPlayer();
+          irParaDestino();
         },
       );
       _interstitialAd!.show();
     } else {
       _itensLiberadosNaSessao.add(sessaoId);
-      irParaPlayer();
+      await irParaDestino();
     }
   }
 
@@ -452,7 +458,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
             titulo: item['times'] ?? 'Futebol Ao Vivo',
             subtitulo: '${item['campeonato'] ?? ''} • ${item['data_hora'] ?? ''}',
             tipo: item['tipo'] ?? 'youtube_video',
-            destino: item['video_id'] ?? item['url'] ?? '',
+            destino: item['channel_id'] ?? item['video_id'] ?? item['url'] ?? '',
           ),
         );
       },
@@ -489,7 +495,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
                         titulo: item['nome'] ?? 'TV Ao Vivo',
                         subtitulo: '${item['rede']} • ${item['estado']}',
                         tipo: item['tipo'] ?? 'youtube_video',
-                        destino: item['video_id'] ?? item['url'] ?? '',
+                        destino: item['channel_id'] ?? item['video_id'] ?? item['url'] ?? '',
                       ),
                     );
                   },
@@ -531,24 +537,72 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       itemBuilder: (_, i) {
         final item = filtrados[i];
         final ehSerie = item['categoria'] == 'Série';
-        return _cartaoPadrao(
-          icone: ehSerie ? Icons.video_library : Icons.movie,
-          titulo: item['titulo'] ?? '',
-          subtitulo: '${item['categoria']} • ${item['genero'] ?? 'Dublado'}',
-          onTap: () {
-            if (ehSerie) {
-              _mostrarEpisodiosSerie(item);
-            } else {
-              _abrirComRegraDeAnuncio(
-                sessaoId: item['id'] ?? 'filme_$i',
-                titulo: item['titulo'] ?? 'Filme Dublado',
-                subtitulo: item['genero'] ?? '100% Dublado',
-                tipo: item['tipo'] ?? 'direto',
-                destino: item['video_id'] ?? item['url'] ?? '',
-                ehFilmeOuSerie: true,
-              );
-            }
-          },
+        final capaUrl = (item['capa'] ?? '').toString();
+        return Card(
+          color: const Color(0xFF161616),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFD4AF37), width: 1),
+          ),
+          margin: const EdgeInsets.only(bottom: 12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              if (ehSerie) {
+                _mostrarEpisodiosSerie(item);
+              } else {
+                _abrirComRegraDeAnuncio(
+                  sessaoId: item['id'] ?? 'filme_$i',
+                  titulo: item['titulo'] ?? 'Filme Dublado',
+                  subtitulo: item['genero'] ?? '100% Dublado',
+                  tipo: item['tipo'] ?? 'youtube_video',
+                  destino: item['video_id'] ?? item['url'] ?? '',
+                  ehFilmeOuSerie: true,
+                );
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: capaUrl.isNotEmpty
+                        ? Image.network(
+                            capaUrl,
+                            width: 65,
+                            height: 92,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 65,
+                              height: 92,
+                              color: const Color(0xFF0A0A0A),
+                              child: Icon(ehSerie ? Icons.video_library : Icons.movie, color: const Color(0xFFD4AF37), size: 32),
+                            ),
+                          )
+                        : Container(
+                            width: 65,
+                            height: 92,
+                            color: const Color(0xFF0A0A0A),
+                            child: Icon(ehSerie ? Icons.video_library : Icons.movie, color: const Color(0xFFD4AF37), size: 32),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item['titulo'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                        const SizedBox(height: 6),
+                        Text('${item['categoria']} • ${item['genero'] ?? 'Dublado'}', style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.play_circle_fill, color: Color(0xFFD4AF37), size: 34),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
@@ -575,7 +629,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
                 sessaoId: serieId,
                 titulo: '${serie['titulo']} - ${ep['titulo']}',
                 subtitulo: '100% Dublado em Português',
-                tipo: ep['tipo'] ?? 'direto',
+                tipo: ep['tipo'] ?? 'youtube_video',
                 destino: ep['video_id'] ?? ep['url'] ?? '',
                 ehFilmeOuSerie: true,
               );
@@ -678,12 +732,14 @@ class TelaPlayer extends StatefulWidget {
 class _TelaPlayerState extends State<TelaPlayer> {
   YoutubePlayerController? _ytController;
   VideoPlayerController? _videoController;
+  AudioPlayer? _audioPlayer;
   BannerAd? _bannerPlayer;
   bool _bannerPlayerPronto = false;
   bool _mostrarBanner7Min = true;
   bool _podeFecharBanner = false;
   bool _erroSinal = false;
   bool _carregandoPlayer = true;
+  bool _radioTocando = false;
   Timer? _timeoutTimer;
   Timer? _timerCiclo7Min;
   Timer? _timerBotaoFechar;
@@ -746,11 +802,12 @@ class _TelaPlayerState extends State<TelaPlayer> {
     setState(() {
       _erroSinal = false;
       _carregandoPlayer = true;
+      _radioTocando = false;
     });
 
     _timeoutTimer?.cancel();
-    _timeoutTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted && _carregandoPlayer) {
+    _timeoutTimer = Timer(const Duration(seconds: 12), () {
+      if (mounted && _carregandoPlayer && !_radioTocando) {
         setState(() {
           _erroSinal = true;
           _carregandoPlayer = false;
@@ -770,18 +827,54 @@ class _TelaPlayerState extends State<TelaPlayer> {
           showControls: true,
           showFullscreenButton: true,
           mute: false,
-          origin: kYoutubeOrigin,
         ),
       );
       _timeoutTimer?.cancel();
       if (mounted) setState(() => _carregandoPlayer = false);
+    } else if (widget.tipo == 'youtube_channel') {
+      try {
+        WakelockPlus.enable();
+      } catch (_) {}
+      _ytController = YoutubePlayerController(
+        params: const YoutubePlayerParams(
+          showControls: true,
+          showFullscreenButton: true,
+          mute: false,
+        ),
+      );
+      final liveUrl = Uri.https('www.youtube' '.com', '/embed/live_stream', {'channel': widget.destino, 'autoplay': '1'}).toString();
+      _ytController!.loadUrl(liveUrl);
+      _timeoutTimer?.cancel();
+      if (mounted) setState(() => _carregandoPlayer = false);
+    } else if (widget.tipo == 'radio') {
+      try {
+        _audioPlayer = AudioPlayer();
+        _audioPlayer!.playingStream.listen((playing) {
+          if (mounted && playing) {
+            _timeoutTimer?.cancel();
+            setState(() {
+              _radioTocando = true;
+              _erroSinal = false;
+              _carregandoPlayer = false;
+            });
+          }
+        });
+        await _audioPlayer!.setUrl(widget.destino);
+        await _audioPlayer!.play();
+      } catch (_) {
+        _timeoutTimer?.cancel();
+        if (mounted && !_radioTocando) {
+          setState(() {
+            _erroSinal = true;
+            _carregandoPlayer = false;
+          });
+        }
+      }
     } else {
       try {
-        if (widget.tipo != 'radio') {
-          try {
-            WakelockPlus.enable();
-          } catch (_) {}
-        }
+        try {
+          WakelockPlus.enable();
+        } catch (_) {}
         _videoController = VideoPlayerController.networkUrl(
           Uri.parse(widget.destino),
           videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
@@ -817,7 +910,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
   }
 
   Future<void> _espelharTv() async {
-    if (widget.tipo == 'youtube_video') {
+    if (widget.tipo == 'youtube_video' || widget.tipo == 'youtube_channel') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Toque no ícone de TV (Cast) no canto superior do vídeo do YouTube para enviar à sua Smart TV.'),
@@ -840,6 +933,8 @@ class _TelaPlayerState extends State<TelaPlayer> {
     _ytController?.close();
     _videoController?.pause();
     _videoController?.dispose();
+    _audioPlayer?.stop();
+    _audioPlayer?.dispose();
     _bannerPlayer?.dispose();
   }
 
@@ -857,6 +952,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    final ehYoutube = widget.tipo == 'youtube_video' || widget.tipo == 'youtube_channel';
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -872,6 +968,8 @@ class _TelaPlayerState extends State<TelaPlayer> {
               onPressed: () {
                 _videoController?.dispose();
                 _videoController = null;
+                _audioPlayer?.dispose();
+                _audioPlayer = null;
                 _iniciarPlayer();
               },
             ),
@@ -884,14 +982,14 @@ class _TelaPlayerState extends State<TelaPlayer> {
         ),
         body: Column(
           children: [
-            if (widget.tipo == 'youtube_video' && _ytController != null && !_erroSinal && !_carregandoPlayer)
+            if (ehYoutube && _ytController != null && !_erroSinal && !_carregandoPlayer)
               YoutubePlayer(controller: _ytController!, aspectRatio: 16 / 9)
             else
               AspectRatio(
                 aspectRatio: 16 / 9,
                 child: Container(
                   color: Colors.black,
-                  child: _erroSinal
+                  child: (_erroSinal && !_radioTocando)
                       ? const Padding(
                           padding: EdgeInsets.all(16),
                           child: Center(
@@ -902,7 +1000,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
                             ),
                           ),
                         )
-                      : _carregandoPlayer
+                      : (_carregandoPlayer && !_radioTocando)
                           ? const Center(child: CircularProgressIndicator(color: Color(0xFFD4AF37)))
                           : widget.tipo == 'radio'
                               ? Column(
@@ -911,12 +1009,42 @@ class _TelaPlayerState extends State<TelaPlayer> {
                                     const Icon(Icons.radio, size: 64, color: Color(0xFFD4AF37)),
                                     const SizedBox(height: 8),
                                     Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                    const Text('Tocando ao vivo (pode bloquear a tela)', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _radioTocando ? 'Tocando ao vivo (pode bloquear a tela)' : 'Conectando rádio...',
+                                      style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12),
+                                    ),
                                   ],
                                 )
                               : (_videoController != null && _videoController!.value.isInitialized)
                                   ? VideoPlayer(_videoController!)
                                   : const SizedBox.shrink(),
+                ),
+              ),
+            if (widget.tipo == 'radio' && _audioPlayer != null)
+              Container(
+                color: const Color(0xFF161616),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        _radioTocando ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                        color: const Color(0xFFD4AF37),
+                        size: 48,
+                      ),
+                      onPressed: () async {
+                        if (_radioTocando) {
+                          await _audioPlayer!.pause();
+                          setState(() => _radioTocando = false);
+                        } else {
+                          await _audioPlayer!.play();
+                          setState(() => _radioTocando = true);
+                        }
+                      },
+                    ),
+                  ],
                 ),
               ),
             if (_videoController != null && _videoController!.value.isInitialized && !_erroSinal)
